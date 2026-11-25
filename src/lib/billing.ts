@@ -1,0 +1,100 @@
+import { registerPlugin } from '@capacitor/core'
+
+/**
+ * Google Play Billing, wrapped in a Capacitor plugin.
+ *
+ * The Android implementation lives in android/app/src/main/java/.../InAppBillingPlugin.java
+ * and talks to com.android.billingclient directly. On the web the plugin is
+ * simply absent, and every call here reports that cleanly.
+ */
+export interface BillingProduct {
+  productId: string
+  title: string
+  description: string
+  price: string
+  currency: string
+}
+
+export interface BillingPurchase {
+  purchaseToken: string
+  productId: string
+  orderId: string | null
+  acknowledged: boolean
+}
+
+export interface BillingRestoredPurchase {
+  productId: string
+  purchaseToken: string
+  orderId: string | null
+}
+
+export interface InAppBillingPlugin {
+  /** Initialise the billing client and report whether it is ready. */
+  initialize(): Promise<{ available: boolean }>
+  /** Product ids to look up. */
+  queryProducts(options: { productIds: string[]; type: 'inapp' | 'subs' }): Promise<{
+    products: BillingProduct[]
+  }>
+  /** Start a purchase for a product id. */
+  purchase(options: { productId: string; type: 'inapp' | 'subs' }): Promise<BillingPurchase>
+  /** Acknowledge a purchase with the server. */
+  acknowledge(options: { purchaseToken: string; productId: string }): Promise<{ acknowledged: boolean }>
+  /** Ask Google for everything this account already owns. */
+  restore(options: { productIds: string[]; type: 'inapp' | 'subs' }): Promise<{
+    purchases: BillingRestoredPurchase[]
+  }>
+}
+
+const InAppBilling = registerPlugin<InAppBillingPlugin>('InAppBilling', {
+  web: () => ({
+    initialize: async () => ({ available: false }),
+    queryProducts: async () => ({ products: [] }),
+    purchase: async () => {
+      throw new Error('Google Play Billing is only available in the Android app.')
+    },
+    acknowledge: async () => ({ acknowledged: false }),
+    restore: async () => ({ purchases: [] }),
+  }),
+})
+
+export const BILLING_PRODUCTS = {
+  lifetime: 'pro_lifetime',
+} as const
+
+export async function isBillingAvailable(): Promise<boolean> {
+  try {
+    const res = await InAppBilling.initialize()
+    return res.available
+  } catch {
+    return false
+  }
+}
+
+export async function queryProductPricing(
+  productIds: string[],
+): Promise<BillingProduct[]> {
+  try {
+    const res = await InAppBilling.queryProducts({ productIds, type: 'inapp' })
+    return res.products ?? []
+  } catch {
+    return []
+  }
+}
+
+export async function startPurchase(productId: string): Promise<string | null> {
+  const res = await InAppBilling.purchase({ productId, type: 'inapp' })
+  return res.purchaseToken
+}
+
+export async function acknowledgePurchase(purchaseToken: string): Promise<boolean> {
+  const res = await InAppBilling.acknowledge({ purchaseToken, productId: BILLING_PRODUCTS.lifetime })
+  return res.acknowledged
+}
+
+export async function restorePurchases(): Promise<BillingRestoredPurchase[]> {
+  const res = await InAppBilling.restore({
+    productIds: Object.values(BILLING_PRODUCTS),
+    type: 'inapp',
+  })
+  return res.purchases ?? []
+}

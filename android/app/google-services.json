@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "333602958668",
+    "project_id": "app1-9a6c0",
+    "storage_bucket": "app1-9a6c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:333602958668:android:305a3c2ed7861d4737b3e9",
+        "android_client_info": {
+          "package_name": "app.fenceplanner.pro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "333602958668-ui9j5gfai120rvlnaobf8kk8e4842h41.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.fenceplanner.pro",
+            "certificate_hash": "1c984dfedee6f0e4128f08f631fc5ba6e05053f4"
+          }
+        },
+        {
+          "client_id": "333602958668-qn73jkv0fqr87j3l7bpv17miv183a99c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoLZIqj1qYJrCvg5LR8BGys1qcGbm21zE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "333602958668-qn73jkv0fqr87j3l7bpv17miv183a99c.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
