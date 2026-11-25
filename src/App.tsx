@@ -43,10 +43,18 @@ export default function App() {
   const { input, setUnits, result } = useCalc()
   const { user, pro } = useAuth()
   const [showResults, setShowResults] = useState(false)
+  const [shownRoute, setShownRoute] = useState(route)
+
+  // Reset the mobile results panel when the route changes. Adjusting state
+  // during render is React's documented pattern for reacting to a change, and
+  // it avoids the extra render pass an effect would cost.
+  if (route !== shownRoute) {
+    setShownRoute(route)
+    setShowResults(false)
+  }
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
-    setShowResults(false)
   }, [route])
 
   const current = TABS.find((t) => t.route === route) ?? TABS[0]

@@ -11,13 +11,14 @@ import { getFunctions, type Functions } from 'firebase/functions'
  */
 const firebaseConfig = {
   apiKey:
-    import.meta.env.VITE_FIREBASE_API_KEY ?? 'AIzaSyDDeTaQBb_5JluzCXb41whGggMHWmipejg',
+    import.meta.env.VITE_FIREBASE_API_KEY ?? 'AIzaSyD4RapIPVd1ZpXVpQpMQ60hpeSmbMI_eKw',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? 'app1-9a6c0.firebaseapp.com',
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? 'app1-9a6c0',
   storageBucket:
     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? 'app1-9a6c0.firebasestorage.app',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '333602958668',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID ?? '',
+  appId:
+    import.meta.env.VITE_FIREBASE_APP_ID ?? '1:333602958668:web:7ce1349426250f5037b3e9',
 }
 
 export const app: FirebaseApp = initializeApp(firebaseConfig)
