@@ -1,0 +1,182 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { resolve } from 'node:path'
+
+/**
+ * The purchase flow, end to end, without a real purchase.
+ *
+ * Google Play is faked at the Capacitor bridge, so the app sees exactly what
+ * it would see on an Android phone. The Cloud Function that verifies the
+ * purchase is stubbed at the network, so the test checks the contract
+ * between the app and the server: the product id, the purchase token and
+ * the payload shape.
+ *
+ * The Pro claim is then set from the admin SDK, which is what the server
+ * does once it has confirmed a purchase, and the app is asked to pick it up.
+ *
+ * Set FIREBASE_ADMIN_KEY_PATH and E2E_PASSWORD to run these.
+ */
+
+const ADMIN_KEY = process.env.FIREBASE_ADMIN_KEY_PATH ?? ''
+const E2E_EMAIL = process.env.E2E_EMAIL ?? 'e2e-pro@fenceplanner.app'
+const E2E_PASSWORD = process.env.E2E_PASSWORD ?? ''
+const PURCHASE_TOKEN = 'tok-e2e-purchase-1'
+const SCRIPT = resolve(process.cwd(), 'functions', 'scripts', 'e2e-account.mjs')
+
+function admin(command: string, ...args: string[]): Record<string, unknown> {
+  const out = execFileSync(process.execPath, [SCRIPT, command, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, FIREBASE_ADMIN_KEY_PATH: ADMIN_KEY },
+  })
+  return JSON.parse(out) as Record<string, unknown>
+}
+
+/**
+ * Pretend to be an Android phone with a working Play Billing plugin.
+ *
+ * Capacitor picks its platform from CapacitorCustomPlatform, and a plugin
+ * header turns the call into a native promise, which is what the app calls.
+ */
+async function installFakePlay(page: Page) {
+  await page.addInitScript((token: string) => {
+    const win = globalThis as unknown as Record<string, unknown>
+    win.CapacitorCustomPlatform = { name: 'android' }
+
+    const calls: unknown[] = []
+    win.__playCalls = calls
+
+    const fake = {
+      initialize: () => ({ available: true }),
+      queryProducts: (args: { productIds: string[] }) => ({
+        products: (args?.productIds ?? []).map((id) => ({
+          productId: id,
+          title: 'Fence Planner Pro',
+          description: 'One time purchase, no subscription.',
+          price: '$24.99',
+          currency: 'USD',
+        })),
+      }),
+      purchase: (args: { productId: string }) => {
+        calls.push({ method: 'purchase', args })
+        return {
+          purchaseToken: token,
+          productId: args.productId,
+          orderId: 'GPA.E2E.1',
+          acknowledged: false,
+        }
+      },
+      acknowledge: (args: { purchaseToken: string; productId: string }) => {
+        calls.push({ method: 'acknowledge', args })
+        return { acknowledged: true }
+      },
+      restore: () => ({ purchases: [] }),
+    }
+
+    const dispatch = fake as unknown as Record<string, (args: unknown) => unknown>
+
+    const cap = (win.Capacitor ?? {}) as Record<string, unknown>
+    cap.PluginHeaders = [
+      {
+        name: 'InAppBilling',
+        methods: Object.keys(fake).map((name) => ({ name, rtype: 'promise' })),
+      },
+    ]
+    cap.nativePromise = (plugin: string, method: string, args: unknown) => {
+      const fn = dispatch[method]
+      if (!fn) return Promise.reject(new Error(`${plugin}.${method} is not implemented`))
+      return Promise.resolve(fn(args))
+    }
+    win.Capacitor = cap
+  }, PURCHASE_TOKEN)
+}
+
+/** Stub the verification function and record what the app sent it. */
+async function stubVerification(page: Page, calls: unknown[]) {
+  await page.route('**/verifyPlayPurchase', async (route) => {
+    calls.push(route.request().postDataJSON())
+    const payload = { ok: true, pro: true, orderId: 'GPA.E2E.1', acknowledged: true }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ result: payload, data: payload }),
+    })
+  })
+}
+
+async function signIn(page: Page) {
+  await page.goto('/#/account')
+  await page.getByLabel('Email').fill(E2E_EMAIL)
+  await page.getByLabel('Password').fill(E2E_PASSWORD)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText('Your account')).toBeVisible()
+}
+
+test.describe('pro purchase', () => {
+  test.skip(!ADMIN_KEY || !E2E_PASSWORD, 'set FIREBASE_ADMIN_KEY_PATH and E2E_PASSWORD')
+
+  let uid = ''
+
+  test.beforeAll(() => {
+    const result = admin('ensure', E2E_EMAIL, E2E_PASSWORD)
+    uid = String(result.uid)
+  })
+
+  test.afterAll(() => {
+    if (uid) admin('clear-pro', uid)
+  })
+
+  test('buys Pro, tells the server about it, and unlocks the account', async ({ page }) => {
+    await installFakePlay(page)
+    const verifyCalls: unknown[] = []
+    await stubVerification(page, verifyCalls)
+
+    await signIn(page)
+    await page.goto('/#/pro')
+
+    await page.getByRole('button', { name: 'Unlock Pro' }).click()
+
+    // The app asked Play for the right product.
+    const playCalls = (await page.evaluate(
+      () => (globalThis as unknown as { __playCalls: unknown[] }).__playCalls,
+    )) as {
+      method: string
+      args: { productId?: string; purchaseToken?: string }
+    }[]
+    expect(playCalls.some((c) => c.method === 'purchase')).toBe(true)
+    const purchase = playCalls.find((c) => c.method === 'purchase')
+    expect(purchase?.args.productId).toBe('pro_lifetime')
+
+    // And told the server about the purchase in the shape it expects.
+    await expect.poll(() => verifyCalls.length).toBe(1)
+    expect(verifyCalls[0]).toEqual({
+      data: { productId: 'pro_lifetime', purchaseToken: PURCHASE_TOKEN },
+    })
+
+    // The app says the purchase went through.
+    await expect(page.getByText(/active|unlocked|thanks/i)).toBeVisible()
+
+    // Now the server sets the claim, exactly as it does after a real
+    // purchase, and the app picks it up on the next token refresh.
+    admin('set-pro', uid)
+    await page.getByRole('button', { name: 'Unlock Pro' }).click()
+    await expect(page.getByText('Pro is active')).toBeVisible()
+
+    // The account page agrees.
+    await page.goto('/#/account')
+    const accountCard = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Your account' }),
+    })
+    await expect(accountCard.getByText('Pro', { exact: true })).toBeVisible()
+  })
+
+  test('tells a signed out visitor that Pro needs an account', async ({ page }) => {
+    await page.goto('/#/pro')
+    await expect(page.getByText('Sign in first')).toBeVisible()
+  })
+
+  test('does not open Google Play in the browser', async ({ page }) => {
+    await page.goto('/#/pro')
+    await page.getByRole('button', { name: 'Unlock Pro' }).click()
+    await expect(page.getByText(/sold through Google Play/i)).toBeVisible()
+  })
+})

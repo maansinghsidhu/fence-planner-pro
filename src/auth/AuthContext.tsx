@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -19,6 +20,8 @@ import {
   type User,
 } from 'firebase/auth'
 import { auth } from '@/firebase'
+import { syncProfile } from '@/lib/cloud'
+import { syncProEntitlement } from '@/lib/purchases'
 
 export interface AuthContextValue {
   user: User | null
@@ -42,6 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [pro, setPro] = useState(false)
+  const syncedUid = useRef<string | null>(null)
+  const restoredUid = useRef<string | null>(null)
 
   const readPro = useCallback(async (u: User | null) => {
     if (!u) {
@@ -64,6 +69,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u)
       await readPro(u)
       setLoading(false)
+
+      if (!u) {
+        syncedUid.current = null
+        restoredUid.current = null
+        return
+      }
+
+      // Keep a profile document for the account. It is cheap and idempotent.
+      if (syncedUid.current !== u.uid) {
+        syncedUid.current = u.uid
+        void syncProfile().catch(() => {})
+      }
+
+      // Bring the Pro entitlement in line with what Google Play says the
+      // account owns. This covers a fresh purchase, a reinstall and a
+      // purchase that could not be confirmed the first time.
+      if (restoredUid.current !== u.uid) {
+        restoredUid.current = u.uid
+        void syncProEntitlement()
+          .then(async (granted) => {
+            if (!granted) return
+            await u.getIdToken(true)
+            await readPro(u)
+          })
+          .catch(() => {})
+      }
     })
     // The calculator never needs an account, so a slow or stuck auth listener
     // must not hold the interface hostage. Give up waiting after a short

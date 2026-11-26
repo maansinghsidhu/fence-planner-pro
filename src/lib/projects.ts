@@ -63,6 +63,24 @@ export function getLocalProject(id: string): SavedProject | undefined {
   return listLocalProjects().find((p) => p.id === id)
 }
 
+/**
+ * Combine the projects on this device with the ones in the cloud.
+ *
+ * The cloud copy wins because it is the one the customer can reach from
+ * another device, and it is the copy that was saved most recently. Projects
+ * that only exist on this device are kept, so switching devices never throws
+ * work away.
+ */
+export function mergeProjects(local: SavedProject[], cloud: SavedProject[]): SavedProject[] {
+  const byId = new Map<string, SavedProject>()
+  for (const project of local) byId.set(project.id, project)
+  for (const project of cloud) {
+    const existing = byId.get(project.id)
+    if (!existing || project.updatedAt >= existing.updatedAt) byId.set(project.id, project)
+  }
+  return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
 /** Free accounts keep three projects on the device. */
 export const FREE_LOCAL_PROJECT_LIMIT = 3
 export const PRO_LOCAL_PROJECT_LIMIT = 100

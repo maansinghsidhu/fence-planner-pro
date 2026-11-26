@@ -4,13 +4,22 @@ import { ANDROID_PACKAGE, PRO_PRODUCT_IDS } from './admin'
 const ANDROID_PUBLISHER_SCOPE = 'https://www.googleapis.com/auth/androidpublisher'
 const API_BASE = 'https://androidpublisher.googleapis.com/androidpublisher/v3'
 
+/**
+ * The slice of the Google auth client this module uses. Keeping it behind an
+ * interface means the entitlement logic can be tested without a live Play
+ * Developer account.
+ */
+export interface PlayHttpClient {
+  request<T>(opts: { url: string; method: string }): Promise<{ data: T }>
+}
+
 let cachedAuth: GoogleAuth | null = null
 
-function authClient(): GoogleAuth {
+function authClient(): PlayHttpClient {
   if (!cachedAuth) {
     cachedAuth = new GoogleAuth({ scopes: [ANDROID_PUBLISHER_SCOPE] })
   }
-  return cachedAuth
+  return cachedAuth as unknown as PlayHttpClient
 }
 
 export interface PlayPurchase {
@@ -62,8 +71,8 @@ interface PlaySubscriptionResponse {
 export async function verifyProductPurchase(
   productId: string,
   purchaseToken: string,
+  client: PlayHttpClient = authClient(),
 ): Promise<PlayPurchase> {
-  const client = await authClient().getClient()
   const url = `${API_BASE}/applications/${encodeURIComponent(
     ANDROID_PACKAGE,
   )}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(
@@ -93,8 +102,8 @@ export async function verifyProductPurchase(
 export async function verifySubscriptionPurchase(
   productId: string,
   purchaseToken: string,
+  client: PlayHttpClient = authClient(),
 ): Promise<PlayPurchase> {
-  const client = await authClient().getClient()
   const url = `${API_BASE}/applications/${encodeURIComponent(
     ANDROID_PACKAGE,
   )}/purchases/subscriptionsv2/tokens/${encodeURIComponent(purchaseToken)}`
@@ -119,43 +128,26 @@ export async function verifySubscriptionPurchase(
 
 /**
  * Acknowledge a purchase so Google does not refund it automatically.
+ *
+ * Acknowledgement always happens on the server, never in the app. The client
+ * cannot be trusted to have bought anything, and acknowledging a purchase we
+ * have not verified would take the customer's right to a refund away.
  */
 export async function acknowledgeProductPurchase(
   productId: string,
   purchaseToken: string,
+  client: PlayHttpClient = authClient(),
 ): Promise<void> {
-  const client = await authClient().getClient()
   const url = `${API_BASE}/applications/${encodeURIComponent(
     ANDROID_PACKAGE,
-  )}/purchases/products/${encodeURIComponent(
-    productId,
-  )}/tokens/${encodeURIComponent(purchaseToken)}:acknowledge`
+  )}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(
+    purchaseToken,
+  )}:acknowledge`
 
   await client.request({ url, method: 'POST' })
 }
 
-/**
- * Ask Google what this account already owns, so a reinstall can restore Pro.
- */
-export async function listOwnedProductIds(): Promise<string[]> {
-  const client = await authClient().getClient()
-  const owned: string[] = []
-
-  for (const productId of PRO_PRODUCT_IDS) {
-    try {
-      const url = `${API_BASE}/applications/${encodeURIComponent(
-        ANDROID_PACKAGE,
-      )}/purchases/products/${encodeURIComponent(productId)}?startToken=0&maxResults=50`
-      const res = await client.request<{
-        purchaseToken?: string[]
-        voidedPurchaseToken?: string[]
-      }>({ url, method: 'GET' })
-      const tokens = res.data.purchaseToken ?? []
-      if (tokens.length > 0) owned.push(productId)
-    } catch {
-      // A product that has never been purchased returns an empty list or a 400.
-    }
-  }
-
-  return owned
+/** True when a product id is one of the products that grants Pro. */
+export function isProProduct(productId: string): boolean {
+  return PRO_PRODUCT_IDS.includes(productId)
 }

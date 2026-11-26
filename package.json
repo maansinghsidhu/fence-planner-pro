@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint src e2e",
-    "e2e": "playwright test",
+    "e2e": "npm run build && playwright test",
     "e2e:shots": "playwright test --project=screenshots",
     "emulators": "firebase emulators:start --only auth,firestore,functions,hosting",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
@@ -30,6 +30,7 @@
   "devDependencies": {
     "@capacitor/android": "^7.6.10",
     "@capacitor/cli": "^7.6.10",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
@@ -40,6 +41,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "firebase-tools": "^15.37.0",
     "globals": "^17.14.0",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
@@ -47,4 +49,3 @@
     "vitest": "^3.2.7"
   }
 }
-

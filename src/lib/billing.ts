@@ -86,8 +86,18 @@ export async function startPurchase(productId: string): Promise<string | null> {
   return res.purchaseToken
 }
 
-export async function acknowledgePurchase(purchaseToken: string): Promise<boolean> {
-  const res = await InAppBilling.acknowledge({ purchaseToken, productId: BILLING_PRODUCTS.lifetime })
+/**
+ * Acknowledge a purchase with Google.
+ *
+ * The server does this after it has verified the purchase, so the app never
+ * acknowledges anything on its own. The client only calls this as a safety
+ * net if the server verified the purchase but could not acknowledge it.
+ */
+export async function acknowledgePurchase(
+  purchaseToken: string,
+  productId: string,
+): Promise<boolean> {
+  const res = await InAppBilling.acknowledge({ purchaseToken, productId })
   return res.acknowledged
 }
 

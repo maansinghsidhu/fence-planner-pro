@@ -101,3 +101,39 @@ export async function recordPurchase(
       { merge: true },
     )
 }
+
+/**
+ * Bind a purchase token to one account.
+ *
+ * A purchase token is the only proof of a sale, and the same token can be
+ * replayed by anyone who has it. Binding it to the account that paid for it
+ * means a second account cannot claim the same purchase later.
+ */
+export async function bindPurchase(
+  purchaseToken: string,
+  uid: string,
+  productId: string,
+  orderId: string | null,
+): Promise<void> {
+  await adminDb
+    .collection('purchaseBindings')
+    .doc(purchaseToken)
+    .set(
+      {
+        uid,
+        productId,
+        orderId,
+        boundAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    )
+}
+
+/**
+ * The account a purchase token is bound to, or null when it is unbound.
+ */
+export async function findPurchaseOwner(purchaseToken: string): Promise<string | null> {
+  const snap = await adminDb.collection('purchaseBindings').doc(purchaseToken).get()
+  if (!snap.exists) return null
+  return (snap.get('uid') as string | undefined) ?? null
+}

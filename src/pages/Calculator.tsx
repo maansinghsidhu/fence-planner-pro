@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { formatLength, formatMoney } from '@/engine'
@@ -7,8 +7,12 @@ import { shareQuote } from '@/lib/pdf'
 import {
   FREE_LOCAL_PROJECT_LIMIT,
   PRO_LOCAL_PROJECT_LIMIT,
+  deleteCloudProject,
   deleteLocalProject,
+  listCloudProjects,
   listLocalProjects,
+  mergeProjects,
+  saveCloudProject,
   saveLocalProject,
   type SavedProject,
 } from '@/lib/projects'
@@ -19,10 +23,12 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
+  const [syncState, setSyncState] = useState<'idle' | 'saving' | 'error'>('idle')
 
   const localCount = useMemo(() => listLocalProjects().length, [])
   const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
   const atLimit = localCount >= limit
+  const syncsToCloud = pro && user !== null
 
   const summary = useMemo(
     () => ({
@@ -38,7 +44,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
     [result, input.fenceType],
   )
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const project: SavedProject = {
       id: `p-${Date.now()}`,
       name: projectName.trim() || `Fence ${new Date().toLocaleDateString('en-US')}`,
@@ -50,6 +56,17 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
     saveLocalProject(project)
     setSaved(true)
     setTimeout(() => setSaved(false), 2200)
+
+    if (!syncsToCloud) return
+    setSyncState('saving')
+    try {
+      await saveCloudProject(user!.uid, project)
+      setSyncState('idle')
+    } catch {
+      // The project is safe on the device. The cloud copy is retried next
+      // time the projects page opens.
+      setSyncState('error')
+    }
   }
 
   const handleShare = async () => {
@@ -88,7 +105,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
               onClick={handleSave}
               disabled={atLimit}
             >
-              {saved ? 'Saved' : 'Save to this device'}
+              {saved ? 'Saved' : syncsToCloud ? 'Save to this device and the cloud' : 'Save to this device'}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleShare}>
               PDF / share quote
@@ -118,6 +135,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
           {saved && (
             <Callout tone="good">
               Saved on this device.{' '}
+              {syncsToCloud ? 'It is in the cloud too.' : null}{' '}
               <button
                 type="button"
                 className="underline"
@@ -125,6 +143,13 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
               >
                 View projects
               </button>
+            </Callout>
+          )}
+
+          {syncState === 'error' && (
+            <Callout tone="warn" title="Saved here, not in the cloud">
+              The project is safe on this device. It will be synced the next time you open the
+              projects list.
             </Callout>
           )}
 
@@ -152,9 +177,63 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
 
 export function ProjectsPage() {
   const { update } = useCalc()
-  const { pro } = useAuth()
-  const projects = useMemo(() => listLocalProjects(), [])
+  const { pro, user } = useAuth()
+  const [projects, setProjects] = useState<SavedProject[]>(() => listLocalProjects())
+  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'error'>(() =>
+    pro && user ? 'syncing' : 'idle',
+  )
+  const syncsToCloud = pro && user !== null
   const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
+
+  const loadProjects = useCallback(async () => {
+    if (!syncsToCloud || !user) {
+      setProjects(listLocalProjects())
+      return
+    }
+    setSyncState('syncing')
+    try {
+      const cloud = await listCloudProjects(user.uid)
+      setProjects(mergeProjects(listLocalProjects(), cloud))
+      setSyncState('idle')
+    } catch {
+      // The device copy still works. The cloud copy is not available right
+      // now, so say so rather than showing a stale list as if it were current.
+      setProjects(listLocalProjects())
+      setSyncState('error')
+    }
+  }, [syncsToCloud, user])
+
+  // Pull the cloud copy in the background. The state changes happen in the
+  // promise callbacks, so the list renders the device copy straight away.
+  useEffect(() => {
+    if (!syncsToCloud || !user) return
+    let cancelled = false
+    listCloudProjects(user.uid)
+      .then((cloud) => {
+        if (cancelled) return
+        setProjects(mergeProjects(listLocalProjects(), cloud))
+        setSyncState('idle')
+      })
+      .catch(() => {
+        if (cancelled) return
+        setProjects(listLocalProjects())
+        setSyncState('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [syncsToCloud, user])
+
+  const handleDelete = async (id: string) => {
+    deleteLocalProject(id)
+    setProjects(listLocalProjects())
+    if (!syncsToCloud || !user) return
+    try {
+      await deleteCloudProject(user.uid, id)
+    } catch {
+      // Leaving a copy behind in the cloud is better than losing the delete.
+    }
+  }
 
   return (
     <div className="space-y-3">
@@ -166,6 +245,18 @@ export function ProjectsPage() {
           </Badge>
         }
       >
+        {syncState === 'syncing' && (
+          <div className="mb-3">
+            <Callout tone="info">Syncing with the cloud...</Callout>
+          </div>
+        )}
+        {syncState === 'error' && (
+          <div className="mb-3">
+            <Callout tone="warn" title="Showing this device only">
+              The cloud could not be reached, so this list may be out of date.
+            </Callout>
+          </div>
+        )}
         {projects.length === 0 ? (
           <Callout tone="info">
             Nothing saved yet. Save a project from the calculator and it will appear here.
@@ -199,10 +290,7 @@ export function ProjectsPage() {
                   <button
                     type="button"
                     className="btn btn-ghost px-2.5 py-1 text-xs text-alert-400"
-                    onClick={() => {
-                      deleteLocalProject(p.id)
-                      window.location.reload()
-                    }}
+                    onClick={() => void handleDelete(p.id)}
                   >
                     Delete
                   </button>
@@ -210,6 +298,14 @@ export function ProjectsPage() {
               </li>
             ))}
           </ul>
+        )}
+
+        {syncsToCloud && (
+          <div className="mt-3">
+            <button type="button" className="btn btn-ghost" onClick={() => void loadProjects()}>
+              Sync now
+            </button>
+          </div>
         )}
 
         {!pro && (

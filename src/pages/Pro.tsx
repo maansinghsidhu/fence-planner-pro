@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { Badge, Callout, Card } from '@/components/ui'
+import { BILLING_PRODUCTS, startPurchase } from '@/lib/billing'
+import { confirmPurchase, listPendingPurchases } from '@/lib/purchases'
 
 const FREE_FEATURES = [
   'Every fence type: wood privacy, wood picket, chain link, vinyl, post and rail',
@@ -23,29 +25,67 @@ const PRO_FEATURES = [
 ]
 
 export function ProPage() {
-  const { pro, user } = useAuth()
+  const { pro, user, refreshPro } = useAuth()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [tone, setTone] = useState<'info' | 'good' | 'warn' | 'error'>('info')
+  const [pending, setPending] = useState(() => listPendingPurchases().length)
 
   const handleBuy = async () => {
     setBusy(true)
     setMessage(null)
+    setTone('info')
     try {
       const native = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
         .Capacitor
-      if (native?.isNativePlatform?.()) {
-        setMessage('Opening Google Play...')
-        // The Android build owns the purchase flow. See src/lib/billing.ts.
-        const mod = await import('@/lib/billing')
-        await mod.startPurchase(mod.BILLING_PRODUCTS.lifetime)
-        setMessage('Purchase started. Your Pro access appears as soon as Google confirms it.')
-      } else {
+      if (!native?.isNativePlatform?.()) {
         setMessage(
           'Pro is sold through Google Play, so the purchase happens in the Android app. Download it from Google Play and sign in with the same account.',
         )
+        return
+      }
+
+      setMessage('Opening Google Play...')
+      const purchaseToken = await startPurchase(BILLING_PRODUCTS.lifetime)
+      if (!purchaseToken) {
+        setTone('warn')
+        setMessage('Google Play did not return a purchase. Nothing was charged.')
+        return
+      }
+
+      setMessage('Checking with Google Play...')
+      const outcome = await confirmPurchase(BILLING_PRODUCTS.lifetime, purchaseToken)
+      setPending(listPendingPurchases().length)
+      setTone(outcome.granted ? 'good' : outcome.pending ? 'warn' : 'error')
+      setMessage(outcome.message)
+      if (outcome.granted) await refreshPro()
+    } catch (e) {
+      setTone('error')
+      setMessage(e instanceof Error ? e.message : 'The purchase could not be started.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleRestore = async () => {
+    setBusy(true)
+    setMessage(null)
+    setTone('info')
+    try {
+      const { syncProEntitlement } = await import('@/lib/purchases')
+      const granted = await syncProEntitlement()
+      setPending(listPendingPurchases().length)
+      if (granted) {
+        await refreshPro()
+        setTone('good')
+        setMessage('Pro is active. Welcome back.')
+      } else {
+        setTone('warn')
+        setMessage('Google Play does not show a Pro purchase on this account.')
       }
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'The purchase could not be started.')
+      setTone('error')
+      setMessage(e instanceof Error ? e.message : 'The purchase could not be restored.')
     } finally {
       setBusy(false)
     }
@@ -79,9 +119,25 @@ export function ProPage() {
           >
             {busy ? 'Working...' : 'Unlock Pro'}
           </button>
+          <button
+            type="button"
+            className="btn btn-ghost mt-2 w-full"
+            onClick={handleRestore}
+            disabled={busy}
+          >
+            Restore a purchase
+          </button>
           {message && (
             <div className="mt-3">
-              <Callout tone="info">{message}</Callout>
+              <Callout tone={tone}>{message}</Callout>
+            </div>
+          )}
+          {pending > 0 && (
+            <div className="mt-3">
+              <Callout tone="warn" title="Waiting for Google Play">
+                A purchase has not been confirmed yet. It will be checked again the next time you
+                open the app. Nothing has been lost.
+              </Callout>
             </div>
           )}
           {!user && (

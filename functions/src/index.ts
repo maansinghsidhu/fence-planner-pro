@@ -5,7 +5,9 @@ import {
   ANDROID_PACKAGE,
   PRO_PRODUCT_IDS,
   PROJECT_ID,
+  bindPurchase,
   ensureUserDoc,
+  findPurchaseOwner,
   isPro,
   recordPurchase,
   setPro,
@@ -13,7 +15,6 @@ import {
 import { analyseFencePhoto } from './ai'
 import {
   acknowledgeProductPurchase,
-  listOwnedProductIds,
   verifyProductPurchase,
   verifySubscriptionPurchase,
 } from './play'
@@ -107,6 +108,13 @@ export const verifyPlayPurchase = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'That product does not grant Pro.')
   }
 
+  // A token belongs to the account that paid for it. Reject a replay from a
+  // different account rather than handing out a second copy of Pro.
+  const owner = await findPurchaseOwner(purchaseToken)
+  if (owner && owner !== request.auth.uid) {
+    throw new HttpsError('failed-precondition', 'That purchase belongs to a different account.')
+  }
+
   let purchase
   try {
     purchase = await verifyProductPurchase(productId, purchaseToken)
@@ -138,40 +146,76 @@ export const verifyPlayPurchase = onCall(async (request) => {
     purchaseTime: purchase.purchaseTime,
     source: 'play',
   })
+  await bindPurchase(purchaseToken, request.auth.uid, productId, purchase.orderId)
 
-  if (purchase.acknowledgementState === 0) {
+  // Acknowledge only once the purchase is known to be genuine, so a purchase
+  // we could not verify still gets refunded by Google.
+  let acknowledged = purchase.acknowledgementState !== 0
+  if (!acknowledged) {
     try {
       await acknowledgeProductPurchase(productId, purchaseToken)
+      acknowledged = true
     } catch (e) {
       console.error('acknowledge failed', e)
     }
   }
 
   await setPro(request.auth.uid, true)
-  return { ok: true, pro: true, orderId: purchase.orderId }
+  return { ok: true, pro: true, orderId: purchase.orderId, acknowledged }
 })
 
 /**
- * Restore Pro after a reinstall by asking Google what the account owns.
+ * Restore Pro after a reinstall.
+ *
+ * The device tells us which purchases its Play account owns and the server
+ * verifies each one. The server never lists every purchase made for the app,
+ * because that list belongs to all buyers and not to the caller.
  */
 export const restorePlayPurchases = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to continue.')
   }
 
-  let owned: string[] = []
-  try {
-    owned = await listOwnedProductIds()
-  } catch (e) {
-    console.error('restorePlayPurchases failed', e)
-    throw new HttpsError('internal', 'Purchases could not be restored.')
+  const purchases = request.data?.purchases
+  if (!Array.isArray(purchases)) {
+    throw new HttpsError('invalid-argument', 'A list of purchases is required.')
   }
 
-  if (owned.length > 0) {
+  const restored: string[] = []
+  for (const entry of purchases) {
+    const productId = entry?.productId
+    const purchaseToken = entry?.purchaseToken
+    if (typeof productId !== 'string' || typeof purchaseToken !== 'string') continue
+    if (!PRO_PRODUCT_IDS.includes(productId)) continue
+
+    const owner = await findPurchaseOwner(purchaseToken)
+    if (owner && owner !== request.auth.uid) continue
+
+    let purchase
+    try {
+      purchase = await verifyProductPurchase(productId, purchaseToken)
+    } catch (e) {
+      console.error('restorePlayPurchases could not verify a purchase', e)
+      continue
+    }
+    if (purchase.purchaseState !== 0) continue
+
+    await recordPurchase(request.auth.uid, {
+      productId,
+      purchaseToken,
+      orderId: purchase.orderId,
+      purchaseTime: purchase.purchaseTime,
+      source: 'play',
+    })
+    await bindPurchase(purchaseToken, request.auth.uid, productId, purchase.orderId)
+    restored.push(productId)
+  }
+
+  if (restored.length > 0) {
     await setPro(request.auth.uid, true)
   }
 
-  return { ok: true, pro: owned.length > 0, products: owned }
+  return { ok: true, pro: restored.length > 0, products: restored }
 })
 
 /**

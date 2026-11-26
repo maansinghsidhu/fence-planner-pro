@@ -13,6 +13,15 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: {
+      args: [
+        // Google answers with Alt-Svc: h3, so Chromium tries HTTP/3 for
+        // Firebase after the first response. UDP 443 is black holed on this
+        // network and the request then hangs instead of failing. HTTP/2 is
+        // fine.
+        '--disable-quic',
+      ],
+    },
   },
   projects: [
     {
@@ -22,6 +31,8 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
+      // The purchase flow needs a signed in account, so it runs once.
+      testIgnore: /pro\.spec\.ts/,
     },
     {
       name: 'screenshots',
@@ -29,6 +40,7 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1100 },
       },
+      testIgnore: /pro\.spec\.ts/,
     },
   ],
 })
