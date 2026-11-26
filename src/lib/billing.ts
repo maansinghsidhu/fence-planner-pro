@@ -61,18 +61,45 @@ export const BILLING_PRODUCTS = {
   lifetime: 'pro_lifetime',
 } as const
 
-export async function isBillingAvailable(): Promise<boolean> {
-  try {
-    const res = await InAppBilling.initialize()
-    return res.available
-  } catch {
-    return false
+/**
+ * The billing client, connected once.
+ *
+ * Every call to Play needs the client to be ready first, and the native
+ * plugin refuses to do anything until it has been initialised. The attempt
+ * is remembered so the customer is not asked to wait for a connection they
+ * already have, but a failure is not remembered, so a phone that had no Play
+ * account can try again later.
+ */
+let connection: Promise<boolean> | null = null
+
+async function connect(): Promise<boolean> {
+  if (!connection) {
+    connection = (async () => {
+      try {
+        const res = await InAppBilling.initialize()
+        return res.available
+      } catch {
+        return false
+      }
+    })()
+    // A failure is not cached. The next attempt tries again.
+    connection.catch(() => {
+      connection = null
+    })
   }
+  const ready = await connection
+  if (!ready) connection = null
+  return ready
+}
+
+export async function isBillingAvailable(): Promise<boolean> {
+  return connect()
 }
 
 export async function queryProductPricing(
   productIds: string[],
 ): Promise<BillingProduct[]> {
+  if (!(await connect())) return []
   try {
     const res = await InAppBilling.queryProducts({ productIds, type: 'inapp' })
     return res.products ?? []
@@ -82,6 +109,9 @@ export async function queryProductPricing(
 }
 
 export async function startPurchase(productId: string): Promise<string | null> {
+  if (!(await connect())) {
+    throw new Error('Google Play is not available on this device.')
+  }
   const res = await InAppBilling.purchase({ productId, type: 'inapp' })
   return res.purchaseToken
 }
@@ -97,14 +127,24 @@ export async function acknowledgePurchase(
   purchaseToken: string,
   productId: string,
 ): Promise<boolean> {
-  const res = await InAppBilling.acknowledge({ purchaseToken, productId })
-  return res.acknowledged
+  if (!(await connect())) return false
+  try {
+    const res = await InAppBilling.acknowledge({ purchaseToken, productId })
+    return res.acknowledged
+  } catch {
+    return false
+  }
 }
 
 export async function restorePurchases(): Promise<BillingRestoredPurchase[]> {
-  const res = await InAppBilling.restore({
-    productIds: Object.values(BILLING_PRODUCTS),
-    type: 'inapp',
-  })
-  return res.purchases ?? []
+  if (!(await connect())) return []
+  try {
+    const res = await InAppBilling.restore({
+      productIds: Object.values(BILLING_PRODUCTS),
+      type: 'inapp',
+    })
+    return res.purchases ?? []
+  } catch {
+    return []
+  }
 }
