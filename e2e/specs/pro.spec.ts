@@ -198,4 +198,46 @@ test.describe('pro purchase', () => {
     await signIn(page)
     await expect(page.getByText('Waiting for Google Play')).toBeVisible()
   })
+
+  test('keeps the price book behind Pro', async ({ page }) => {
+    await page.goto('/#/prices')
+    await expect(page.getByText('A Pro feature')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Unlock Pro/ })).toBeVisible()
+  })
+
+  test('changes a price and the estimate follows', async ({ page }) => {
+    admin('set-pro', uid)
+    await signIn(page)
+
+    await page.goto('/#/calculator')
+    const before = await page.getByTestId('stat-material').innerText()
+
+    await page.goto('/#/prices')
+    await expect(page.getByRole('heading', { name: 'Your price book' })).toBeVisible()
+
+    const inEstimate = page.locator('section', {
+      has: page.getByRole('heading', { name: 'In this estimate' }),
+    })
+    const row = inEstimate.getByTestId('price-wood.post.4x4')
+    await row.getByLabel('Low').fill('100')
+    await row.getByLabel('High').fill('120')
+
+    await expect(page.getByText('1 price changed')).toBeVisible()
+
+    // Wait for the cloud write, then wipe the copy on the device and reload.
+    // The price can only come back from the cloud.
+    await page.waitForTimeout(2500)
+    await page.evaluate(() => localStorage.removeItem('fpp.priceOverrides.v1'))
+    await page.reload()
+    await expect(page.getByText('1 price changed')).toBeVisible()
+
+    await page.goto('/#/calculator')
+    await expect(page.getByTestId('stat-material')).not.toHaveText(before)
+
+    // Leave the account as it was found.
+    await page.goto('/#/prices')
+    await page.getByRole('button', { name: 'Go back to the guide prices' }).click()
+    await expect(page.getByText('0 prices changed')).toBeVisible()
+    await page.waitForTimeout(2500)
+  })
 })

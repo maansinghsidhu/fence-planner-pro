@@ -1,4 +1,4 @@
-import { priceById, priceForBag } from '../data/prices'
+import { labourPriceId, priceById, priceForBag } from '../data/prices'
 import type { ConcreteSpec, CostLine, CostSummary, FenceInput, MaterialLine } from './types'
 
 /**
@@ -107,15 +107,6 @@ export function priceIdFor(key: string, input: FenceInput): string | undefined {
   }
 }
 
-/** Installed price per linear foot, materials plus labour. */
-export const LABOR_RATES: Record<string, { low: number; high: number; note: string }> = {
-  'wood-privacy': { low: 22, high: 45, note: '6ft privacy fence, posts set in concrete' },
-  'wood-picket': { low: 18, high: 35, note: '4ft picket fence' },
-  'chain-link': { low: 12, high: 25, note: '6ft chain link, fabric and hardware' },
-  vinyl: { low: 28, high: 55, note: '6ft vinyl privacy panel' },
-  rail: { low: 14, high: 28, note: '3-rail split rail, tamped posts' },
-}
-
 export interface CostOptions {
   input: FenceInput
   materials: MaterialLine[]
@@ -185,10 +176,16 @@ export function computeCost(options: CostOptions): CostSummary {
   let laborLow = 0
   let laborHigh = 0
   if (includeLabor) {
-    const rate = LABOR_RATES[input.fenceType]
-    const feet = Math.max(input.layout.segments.reduce((s, x) => s + x.lengthFt, 0), 0)
-    laborLow = rate.low * feet
-    laborHigh = rate.high * feet
+    // Labour lives in the price book, because it is the user's own rate
+    // rather than a material price the guide publishes. Their rate wins.
+    const id = labourPriceId(input.fenceType)
+    const entry = priceById(id)
+    const rate = overrides[id] ?? (entry ? { low: entry.low, high: entry.high } : undefined)
+    if (rate) {
+      const feet = Math.max(input.layout.segments.reduce((s, x) => s + x.lengthFt, 0), 0)
+      laborLow = rate.low * feet
+      laborHigh = rate.high * feet
+    }
   }
 
   return {

@@ -23,8 +23,12 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid);
+      // The client may change the display fields and the price book, but
+      // never the entitlement. The check is on what the update actually
+      // changes, so a document that already carries a pro field can still be
+      // updated.
       allow update: if isOwner(uid)
-                    && request.resource.data.pro == null
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['pro'])
                     && request.resource.data.diff(resource.data).affectedKeys()
                        .hasOnly(['displayName', 'company', 'lastSeenAt', 'priceBook', 'settings']);
       allow delete: if isOwner(uid);

@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { InputPanel } from '@/components/InputPanel'
 import { Results } from '@/components/Results'
 import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
+import { PriceBookPage } from '@/pages/PriceBook'
 import { ProPage } from '@/pages/Pro'
 import { AccountPage } from '@/pages/Account'
 import { CameraAssistPage } from '@/pages/CameraAssist'
@@ -38,6 +39,21 @@ const TABS: { route: Route; label: string; icon: string }[] = [
   },
 ]
 
+/**
+ * The name of every screen, including the ones that are not tabs.
+ *
+ * The price book is reached from a button rather than the navigation, so it
+ * has no tab of its own, but a screen reader still needs to say where it is.
+ */
+const PAGE_TITLES: Record<Route, string> = {
+  calculator: 'Calculate',
+  projects: 'Projects',
+  prices: 'Your price book',
+  pro: 'Pro',
+  account: 'Account',
+  camera: 'Measure',
+}
+
 export default function App() {
   const [route, navigate] = useHashRoute()
   const { input, setUnits, result } = useCalc()
@@ -56,8 +72,6 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [route])
-
-  const current = TABS.find((t) => t.route === route) ?? TABS[0]
 
   return (
     <div className="min-h-dvh bg-ink-950">
@@ -135,7 +149,7 @@ export default function App() {
           <>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
               <div className="space-y-3">
-                <InputPanel />
+                <InputPanel onNavigate={(r) => navigate(r as Route)} />
                 <CalculatorPage
                   onNavigate={(r) => navigate(r as Route)}
                 />
@@ -159,7 +173,8 @@ export default function App() {
         )}
 
         {route === 'projects' && <ProjectsPage />}
-        {route === 'pro' && <ProPage />}
+        {route === 'prices' && <PriceBookPage onNavigate={(r) => navigate(r as Route)} />}
+        {route === 'pro' && <ProPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'account' && <AccountPage />}
         {route === 'camera' && <CameraAssistPage onNavigate={(r) => navigate(r as Route)} />}
       </main>
@@ -191,7 +206,7 @@ export default function App() {
       </nav>
 
       {/* current page title for screen readers */}
-      <span className="sr-only">{current.label}</span>
+      <span className="sr-only">{PAGE_TITLES[route]}</span>
     </div>
   )
 }

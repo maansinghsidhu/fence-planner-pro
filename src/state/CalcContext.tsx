@@ -4,11 +4,22 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import { calculate, type EngineOptions, type FenceInput, type FenceResult } from '@/engine'
 import { defaultInput, presetFor } from '@/data/presets'
+import { useAuth } from '@/auth/AuthContext'
+import {
+  loadCloudPriceBook,
+  loadLocalPriceBook,
+  mergeOverrides,
+  saveCloudPriceBook,
+  saveLocalPriceBook,
+  sameOverrides,
+  type PriceOverrides,
+} from '@/lib/priceBook'
 
 interface CalcContextValue {
   input: FenceInput
@@ -20,10 +31,13 @@ interface CalcContextValue {
   setUnits: (units: FenceInput['units']) => void
   includeLabor: boolean
   setIncludeLabor: (v: boolean) => void
-  /** Pro-only: custom price overrides keyed by price book id. */
-  priceOverrides: Record<string, { low: number; high: number }>
+  /** Pro-only: the user's own prices, keyed by price book id. */
+  priceOverrides: PriceOverrides
   setPriceOverride: (id: string, low: number, high: number) => void
   clearPriceOverride: (id: string) => void
+  resetAllOverrides: () => void
+  /** How many prices the user has changed. */
+  overrideCount: number
 }
 
 const CalcContext = createContext<CalcContextValue | null>(null)
@@ -45,9 +59,17 @@ function loadStored(): FenceInput | null {
 export function CalcProvider({ children }: { children: ReactNode }) {
   const [input, setInput] = useState<FenceInput>(() => loadStored() ?? defaultInput())
   const [includeLabor, setIncludeLabor] = useState(false)
-  const [priceOverrides, setPriceOverrides] = useState<
-    Record<string, { low: number; high: number }>
-  >({})
+  const [priceOverrides, setPriceOverrides] = useState<PriceOverrides>(() =>
+    loadLocalPriceBook(),
+  )
+
+  const { pro, user } = useAuth()
+  const uid = user?.uid ?? null
+
+  // The overrides live in a ref as well, so a change made a second after
+  // another one does not read a stale copy of the book.
+  const overridesRef = useRef(priceOverrides)
+  const cloudTimer = useRef<number | null>(null)
 
   useEffect(() => {
     try {
@@ -79,21 +101,96 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     setInput((prev) => ({ ...prev, units }))
   }, [])
 
-  const setPriceOverride = useCallback((id: string, low: number, high: number) => {
-    setPriceOverrides((prev) => ({ ...prev, [id]: { low, high } }))
-  }, [])
+  /**
+   * Push the book to the cloud, but not on every keystroke.
+   *
+   * The device copy is written straight away. The cloud copy follows a
+   * moment later, once the user stops typing.
+   */
+  const scheduleCloudSave = useCallback(
+    (prices: PriceOverrides) => {
+      if (!pro || !uid) return
+      if (cloudTimer.current !== null) window.clearTimeout(cloudTimer.current)
+      cloudTimer.current = window.setTimeout(() => {
+        void saveCloudPriceBook(uid, prices).catch(() => {
+          // The device copy is safe. The cloud copy is pushed again the next
+          // time a price changes or the app is opened.
+        })
+      }, 1200)
+    },
+    [pro, uid],
+  )
 
-  const clearPriceOverride = useCallback((id: string) => {
-    setPriceOverrides((prev) => {
-      const next = { ...prev }
+  const applyOverrides = useCallback(
+    (next: PriceOverrides) => {
+      overridesRef.current = next
+      setPriceOverrides(next)
+      saveLocalPriceBook(next)
+      scheduleCloudSave(next)
+    },
+    [scheduleCloudSave],
+  )
+
+  const setPriceOverride = useCallback(
+    (id: string, low: number, high: number) => {
+      if (!Number.isFinite(low) || !Number.isFinite(high) || low < 0 || high < low) return
+      applyOverrides({
+        ...overridesRef.current,
+        [id]: { low, high, updatedAt: Date.now() },
+      })
+    },
+    [applyOverrides],
+  )
+
+  const clearPriceOverride = useCallback(
+    (id: string) => {
+      const next = { ...overridesRef.current }
       delete next[id]
-      return next
-    })
+      applyOverrides(next)
+    },
+    [applyOverrides],
+  )
+
+  const resetAllOverrides = useCallback(() => {
+    applyOverrides({})
+  }, [applyOverrides])
+
+  // Pull the cloud copy in when the account changes, and merge it with the
+  // device copy so a price changed on either one survives.
+  useEffect(() => {
+    if (!pro || !uid) return
+    let cancelled = false
+    loadCloudPriceBook(uid)
+      .then((cloud) => {
+        if (cancelled) return
+        const local = loadLocalPriceBook()
+        const merged = mergeOverrides(local, cloud)
+        overridesRef.current = merged
+        setPriceOverrides(merged)
+        saveLocalPriceBook(merged)
+        if (!sameOverrides(cloud, merged)) scheduleCloudSave(merged)
+      })
+      .catch(() => {
+        // The device copy still works. The cloud copy is not available.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [pro, uid, scheduleCloudSave])
+
+  // A price book that is not being used must not be written to the cloud
+  // when the account changes.
+  useEffect(() => {
+    return () => {
+      if (cloudTimer.current !== null) window.clearTimeout(cloudTimer.current)
+    }
   }, [])
 
   const engineOptions: EngineOptions = useMemo(
-    () => ({ includeLabor, priceOverrides }),
-    [includeLabor, priceOverrides],
+    // The user's own prices are a Pro feature, and so is installed labour,
+    // which comes out of the same price book.
+    () => ({ includeLabor: pro && includeLabor, priceOverrides: pro ? priceOverrides : undefined }),
+    [includeLabor, priceOverrides, pro],
   )
 
   const result = useMemo(() => calculate(input, engineOptions), [input, engineOptions])
@@ -110,6 +207,8 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     priceOverrides,
     setPriceOverride,
     clearPriceOverride,
+    resetAllOverrides,
+    overrideCount: Object.keys(priceOverrides).length,
   }
 
   return <CalcContext.Provider value={value}>{children}</CalcContext.Provider>

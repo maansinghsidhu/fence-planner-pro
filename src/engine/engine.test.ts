@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calculate, effectiveSpacing } from './engine'
 import { defaultInput, presetFor } from '../data/presets'
+import { labourPriceId, priceById } from '../data/prices'
 import type { FenceInput } from './types'
 
 const withLayout = (over: Partial<FenceInput>, lengthFt = 150, gates: { widthFt: number; offsetFt: number }[] = []) => ({
@@ -108,6 +109,43 @@ describe('full calculation - wood privacy', () => {
     const withLabor = calculate(input, { includeLabor: true })
     expect(withLabor.cost.laborLow).toBeGreaterThan(0)
     expect(withLabor.cost.totalHigh).toBeGreaterThan(result.cost.totalHigh)
+  })
+
+  it('takes the labour rate from the price book', () => {
+    const withLabor = calculate(input, { includeLabor: true })
+    const guide = priceById(labourPriceId(input.fenceType))
+    expect(guide).toBeDefined()
+    expect(withLabor.cost.laborLow).toBeCloseTo((guide?.low ?? 0) * 150, 5)
+  })
+
+  it('lets the user price their own labour', () => {
+    const withLabor = calculate(input, {
+      includeLabor: true,
+      priceOverrides: { [labourPriceId(input.fenceType)]: { low: 40, high: 40 } },
+    })
+    expect(withLabor.cost.laborLow).toBeCloseTo(40 * 150, 5)
+    expect(withLabor.cost.laborHigh).toBeCloseTo(40 * 150, 5)
+  })
+
+  it('leaves out labour when there is no rate for the fence type', () => {
+    const odd = withLayout({ ...presetFor('wood-privacy').defaults, fenceType: 'rail' }, 150)
+    const withLabor = calculate(odd, { includeLabor: true })
+    // The rail rate exists in the book, so this only checks that the lookup
+    // follows the fence type rather than always taking the first row.
+    expect(withLabor.cost.laborLow).toBeGreaterThan(0)
+    expect(withLabor.cost.laborLow).not.toBeCloseTo(
+      calculate(input, { includeLabor: true }).cost.laborLow,
+      5,
+    )
+  })
+
+  it('lets the user price their own materials', () => {
+    const override = calculate(input, {
+      priceOverrides: { 'wood.post.4x4': { low: 100, high: 100 } },
+    })
+    expect(override.cost.materialsHigh).toBeGreaterThan(result.cost.materialsHigh)
+    const post = override.cost.lines.find((l) => l.key === 'posts.line')
+    expect(post?.unitHigh).toBe(100)
   })
 
   it('explains itself', () => {

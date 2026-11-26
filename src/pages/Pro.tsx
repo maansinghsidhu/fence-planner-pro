@@ -20,11 +20,11 @@ const PRO_FEATURES = [
   'Custom waste allowance per project',
   'Measure a fence from a photo with AI, then confirm before it is used',
   'AI advisor: describe the job in plain English',
-  'Your own price book, so the numbers match your supplier',
+  'Your own price book, including your own labour rate, so the numbers match your supplier',
   'Compare projects side by side',
 ]
 
-export function ProPage() {
+export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'calculator') => void }) {
   const { pro, user, refreshPro } = useAuth()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -97,6 +97,13 @@ export function ProPage() {
             Cloud sync, PDF quotes, custom waste, the photo measurement and the AI advisor are all
             available on this account.
           </Callout>
+          <button
+            type="button"
+            className="btn btn-ghost mt-3 w-full"
+            onClick={() => onNavigate('prices')}
+          >
+            Your price book
+          </button>
         </Card>
       ) : (
         <Card title="Fence Planner Pro">
