@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { Badge, Callout, Card, SegmentedControl } from '@/components/ui'
+import { listPendingPurchases, restorePro } from '@/lib/purchases'
 
 type Mode = 'signin' | 'signup'
 
 export function AccountPage() {
-  const { user, pro, loading, signIn, signUp, signInWithGoogle, signOut, resetPassword } =
-    useAuth()
+  const {
+    user,
+    pro,
+    loading,
+    signIn,
+    signUp,
+    signInWithGoogle,
+    signOut,
+    resetPassword,
+    refreshPro,
+  } = useAuth()
   const [mode, setMode] = useState<Mode>('signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -14,6 +24,12 @@ export function AccountPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pending, setPending] = useState(() => listPendingPurchases().length)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreNote, setRestoreNote] = useState<{
+    tone: 'info' | 'warn' | 'error' | 'good'
+    text: string
+  } | null>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,6 +55,28 @@ export function AccountPage() {
       )
     } finally {
       setBusy(false)
+    }
+  }
+
+  const handleRestore = async () => {
+    setRestoring(true)
+    setRestoreNote(null)
+    try {
+      const outcome = await restorePro()
+      setPending(outcome.pending)
+      if (outcome.granted) {
+        await refreshPro()
+        setRestoreNote({ tone: 'good', text: outcome.message })
+      } else {
+        setRestoreNote({ tone: outcome.noPlay ? 'info' : 'warn', text: outcome.message })
+      }
+    } catch (e) {
+      setRestoreNote({
+        tone: 'error',
+        text: e instanceof Error ? e.message : 'The purchase could not be checked.',
+      })
+    } finally {
+      setRestoring(false)
     }
   }
 
@@ -80,6 +118,33 @@ export function AccountPage() {
             advisor. One payment, no subscription.
           </Callout>
         )}
+
+        <Card title="Your purchase">
+          <div className="space-y-3">
+            {pending > 0 && (
+              <Callout tone="warn" title="Waiting for Google Play">
+                A purchase on this device has not been confirmed yet. It will be checked again the
+                next time you open the app. Nothing has been lost.
+              </Callout>
+            )}
+
+            <p className="text-sm leading-relaxed text-ink-300">
+              Pro belongs to your account, so it follows you to every device you sign in on. If you
+              bought it and this account does not show it, check again.
+            </p>
+
+            <button
+              type="button"
+              className="btn btn-ghost w-full"
+              disabled={restoring}
+              onClick={() => void handleRestore()}
+            >
+              {restoring ? 'Checking...' : 'Check for a purchase'}
+            </button>
+
+            {restoreNote && <Callout tone={restoreNote.tone}>{restoreNote.text}</Callout>}
+          </div>
+        </Card>
       </div>
     )
   }

@@ -108,7 +108,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(E2E_EMAIL)
   await page.getByLabel('Password').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByText('Your account')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
 }
 
 test.describe('pro purchase', () => {
@@ -178,5 +178,24 @@ test.describe('pro purchase', () => {
     await page.goto('/#/pro')
     await page.getByRole('button', { name: 'Unlock Pro' }).click()
     await expect(page.getByText(/sold through Google Play/i)).toBeVisible()
+  })
+
+  test('checks for a purchase from the account page', async ({ page }) => {
+    await signIn(page)
+    await page.getByRole('button', { name: 'Check for a purchase' }).click()
+    await expect(page.getByText(/not available on this device/i)).toBeVisible()
+  })
+
+  test('shows a purchase that is still waiting to be confirmed', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'fpp.pendingPurchases.v1',
+        JSON.stringify([
+          { productId: 'pro_lifetime', purchaseToken: 'tok-pending', queuedAt: 1 },
+        ]),
+      )
+    })
+    await signIn(page)
+    await expect(page.getByText('Waiting for Google Play')).toBeVisible()
   })
 })

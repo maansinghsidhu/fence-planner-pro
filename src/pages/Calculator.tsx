@@ -24,6 +24,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'error'>('idle')
+  const [pdfLocked, setPdfLocked] = useState(false)
 
   const localCount = useMemo(() => listLocalProjects().length, [])
   const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
@@ -70,6 +71,13 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   }
 
   const handleShare = async () => {
+    if (!pro) {
+      // The PDF quote is a paid feature. Say so where the button is, rather
+      // than sending the user away from the estimate they are working on.
+      setPdfLocked(true)
+      return
+    }
+    setPdfLocked(false)
     setShareState('idle')
     try {
       const outcome = await shareQuote(result, {
@@ -160,6 +168,16 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
           {shareState === 'error' && (
             <Callout tone="error" title="Could not create the PDF">
               Something went wrong building the document. Try again.
+            </Callout>
+          )}
+
+          {pdfLocked && !pro && (
+            <Callout tone="info" title="The PDF quote is a Pro feature">
+              Pro builds a branded quote with the hole schedule, the take-off and the cost range,
+              and shares it straight from your phone. Printing the estimate is free.{' '}
+              <button type="button" className="underline" onClick={() => onNavigate('pro')}>
+                Unlock Pro
+              </button>
             </Callout>
           )}
 

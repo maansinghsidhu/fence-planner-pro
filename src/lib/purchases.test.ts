@@ -14,6 +14,7 @@ const restorePlayPurchasesFn = vi.fn()
 const startPurchase = vi.fn()
 const restore = vi.fn()
 const acknowledge = vi.fn()
+const billingAvailable = vi.fn()
 
 vi.mock('@/lib/cloud', () => ({
   verifyPlayPurchase: (...args: unknown[]) => verifyPlayPurchase(...args),
@@ -26,6 +27,7 @@ vi.mock('@/lib/billing', () => ({
   startPurchase: (...args: unknown[]) => startPurchase(...args),
   restorePurchases: (...args: unknown[]) => restore(...args),
   acknowledgePurchase: (...args: unknown[]) => acknowledge(...args),
+  isBillingAvailable: (...args: unknown[]) => billingAvailable(...args),
 }))
 
 const {
@@ -34,6 +36,7 @@ const {
   listPendingPurchases,
   queuePendingPurchase,
   removePendingPurchase,
+  restorePro,
   syncProEntitlement,
 } = await import('@/lib/purchases')
 
@@ -220,5 +223,84 @@ describe('syncProEntitlement', () => {
 
     expect(await syncProEntitlement()).toBe(true)
     expect(verifyPlayPurchase).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('restorePro', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    billingAvailable.mockReset()
+    restore.mockReset()
+    restorePlayPurchasesFn.mockReset()
+    verifyPlayPurchase.mockReset()
+  })
+
+  it('says so when the device cannot reach Google Play', async () => {
+    // The browser build has no Play Billing plugin, and a buyer who paid on
+    // Android must not be told they never bought anything.
+    billingAvailable.mockResolvedValue(false)
+
+    const outcome = await restorePro()
+
+    expect(outcome.granted).toBe(false)
+    expect(outcome.noPlay).toBe(true)
+    expect(outcome.message).toMatch(/not available on this device/i)
+    expect(restore).not.toHaveBeenCalled()
+  })
+
+  it('reports Pro when Play still owns the purchase', async () => {
+    billingAvailable.mockResolvedValue(true)
+    restore.mockResolvedValue([
+      { productId: 'pro_lifetime', purchaseToken: 'tok-1', orderId: 'GPA.1' },
+    ])
+    restorePlayPurchasesFn.mockResolvedValue({
+      data: { ok: true, pro: true, products: ['pro_lifetime'] },
+    })
+
+    const outcome = await restorePro()
+
+    expect(outcome.granted).toBe(true)
+    expect(outcome.noPlay).toBe(false)
+    expect(outcome.message).toMatch(/active/i)
+  })
+
+  it('says when Play shows no purchase', async () => {
+    billingAvailable.mockResolvedValue(true)
+    restore.mockResolvedValue([])
+
+    const outcome = await restorePro()
+
+    expect(outcome.granted).toBe(false)
+    expect(outcome.noPlay).toBe(false)
+    expect(outcome.message).toMatch(/does not show/i)
+  })
+
+  it('counts the purchases still waiting to be confirmed', async () => {
+    billingAvailable.mockResolvedValue(true)
+    restore.mockResolvedValue([])
+    // The server cannot be reached, so the purchase stays queued.
+    verifyPlayPurchase.mockRejectedValue(
+      Object.assign(new Error('down'), { code: 'functions/unavailable' }),
+    )
+    queuePendingPurchase({ productId: 'pro_lifetime', purchaseToken: 'tok-1', queuedAt: 1 })
+
+    const outcome = await restorePro()
+
+    expect(outcome.pending).toBe(1)
+  })
+
+  it('forgets a queued purchase once the server confirms it', async () => {
+    billingAvailable.mockResolvedValue(true)
+    restore.mockResolvedValue([])
+    verifyPlayPurchase.mockResolvedValue({
+      data: { ok: true, pro: true, orderId: 'GPA.1', acknowledged: true },
+    })
+    queuePendingPurchase({ productId: 'pro_lifetime', purchaseToken: 'tok-1', queuedAt: 1 })
+
+    const outcome = await restorePro()
+
+    expect(outcome.granted).toBe(true)
+    expect(outcome.pending).toBe(0)
+    expect(listPendingPurchases()).toEqual([])
   })
 })

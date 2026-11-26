@@ -1,4 +1,4 @@
-import { acknowledgePurchase, restorePurchases } from './billing'
+import { acknowledgePurchase, isBillingAvailable, restorePurchases } from './billing'
 import { restorePlayPurchases, verifyPlayPurchase, type PlayPurchaseInput } from './cloud'
 
 /**
@@ -176,5 +176,47 @@ export async function syncProEntitlement(): Promise<boolean> {
       granted = granted || outcome.granted
     }
     return granted
+  }
+}
+
+export interface RestoreOutcome {
+  /** The account has Pro now. */
+  granted: boolean
+  /** Purchases still waiting to be confirmed. */
+  pending: number
+  /** True when this device cannot talk to Google Play at all. */
+  noPlay: boolean
+  /** A message fit to show the customer. */
+  message: string
+}
+
+/**
+ * Look for a Pro purchase and say what happened in words the customer can act on.
+ *
+ * The browser build cannot reach Google Play, so it says that rather than
+ * claiming the account has no purchase. A buyer who paid on Android and is
+ * looking at the website should not be told they never bought anything.
+ */
+export async function restorePro(): Promise<RestoreOutcome> {
+  const pending = listPendingPurchases().length
+
+  if (!(await isBillingAvailable())) {
+    return {
+      granted: false,
+      pending,
+      noPlay: true,
+      message:
+        'Google Play is not available on this device right now. Pro is tied to your account, so sign in on the Android app where you bought it.',
+    }
+  }
+
+  const granted = await syncProEntitlement()
+  return {
+    granted,
+    pending: listPendingPurchases().length,
+    noPlay: false,
+    message: granted
+      ? 'Pro is active. Welcome back.'
+      : 'Google Play does not show a Pro purchase on this account.',
   }
 }

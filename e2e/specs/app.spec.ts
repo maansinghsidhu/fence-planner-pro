@@ -105,6 +105,33 @@ test.describe('calculator', () => {
   })
 })
 
+test.describe('free tier', () => {
+  test('does not hand out the PDF quote without Pro', async ({ page }) => {
+    await page.goto('/#/calculator')
+    await page.getByRole('button', { name: /PDF \/ share quote/ }).click()
+    await expect(page.getByText('The PDF quote is a Pro feature')).toBeVisible()
+  })
+
+  test('says the PDF quote is a Pro feature before anything is downloaded', async ({ page }) => {
+    await page.goto('/#/calculator')
+    const download = page.waitForEvent('download', { timeout: 2500 }).catch(() => null)
+    await page.getByRole('button', { name: /PDF \/ share quote/ }).click()
+    expect(await download).toBeNull()
+    await expect(page.getByText('The PDF quote is a Pro feature')).toBeVisible()
+  })
+
+  test('tells a browser visitor that Google Play is not available', async ({ page }) => {
+    await page.goto('/#/pro')
+    await page.getByRole('button', { name: 'Restore a purchase' }).click()
+    await expect(page.getByText(/not available on this device/i)).toBeVisible()
+  })
+
+  test('offers printing for free', async ({ page }) => {
+    await page.goto('/#/calculator')
+    await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled()
+  })
+})
+
 test.describe('navigation', () => {
   test('moves between every tab', async ({ page }) => {
     await page.goto('/#/calculator')

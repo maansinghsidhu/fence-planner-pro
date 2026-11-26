@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { Badge, Callout, Card } from '@/components/ui'
 import { BILLING_PRODUCTS, startPurchase } from '@/lib/billing'
-import { confirmPurchase, listPendingPurchases } from '@/lib/purchases'
+import { confirmPurchase, listPendingPurchases, restorePro } from '@/lib/purchases'
 
 const FREE_FEATURES = [
   'Every fence type: wood privacy, wood picket, chain link, vinyl, post and rail',
@@ -11,7 +11,7 @@ const FREE_FEATURES = [
   'Metric and imperial, switching the whole app at once',
   'Cost estimate from a dated contractor price guide',
   'Save 3 projects on this device',
-  'Print or save the results',
+  'Print the results',
 ]
 
 const PRO_FEATURES = [
@@ -72,17 +72,15 @@ export function ProPage() {
     setMessage(null)
     setTone('info')
     try {
-      const { syncProEntitlement } = await import('@/lib/purchases')
-      const granted = await syncProEntitlement()
-      setPending(listPendingPurchases().length)
-      if (granted) {
+      const outcome = await restorePro()
+      setPending(outcome.pending)
+      if (outcome.granted) {
         await refreshPro()
         setTone('good')
-        setMessage('Pro is active. Welcome back.')
       } else {
-        setTone('warn')
-        setMessage('Google Play does not show a Pro purchase on this account.')
+        setTone(outcome.noPlay ? 'info' : 'warn')
       }
+      setMessage(outcome.message)
     } catch (e) {
       setTone('error')
       setMessage(e instanceof Error ? e.message : 'The purchase could not be restored.')
