@@ -254,7 +254,11 @@ export function AccountPage() {
           Continue with Google
         </button>
 
-        {error && <Callout tone="error">{error}</Callout>}
+            {error && (
+              <Callout tone="error">
+                <span data-testid="account-error">{error}</span>
+              </Callout>
+            )}
         {notice && <Callout tone="good">{notice}</Callout>}
 
         {mode === 'signin' && (

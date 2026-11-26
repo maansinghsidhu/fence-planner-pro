@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { InputPanel } from '@/components/InputPanel'
 import { Results } from '@/components/Results'
 import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
+import { ComparePage } from '@/pages/Compare'
 import { PriceBookPage } from '@/pages/PriceBook'
 import { ProPage } from '@/pages/Pro'
 import { AccountPage } from '@/pages/Account'
@@ -48,6 +49,7 @@ const TABS: { route: Route; label: string; icon: string }[] = [
 const PAGE_TITLES: Record<Route, string> = {
   calculator: 'Calculate',
   projects: 'Projects',
+  compare: 'Compare projects',
   prices: 'Your price book',
   pro: 'Pro',
   account: 'Account',
@@ -172,7 +174,8 @@ export default function App() {
           </>
         )}
 
-        {route === 'projects' && <ProjectsPage />}
+        {route === 'projects' && <ProjectsPage onNavigate={(r) => navigate(r as Route)} />}
+        {route === 'compare' && <ComparePage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'prices' && <PriceBookPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'pro' && <ProPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'account' && <AccountPage />}

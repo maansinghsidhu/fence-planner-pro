@@ -9,6 +9,17 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [['list']],
+  // The tests run against the built app, exactly as it is served in
+  // production. Playwright starts the preview server itself, so the suite
+  // never runs against a stale build or a server left over from last time.
+  webServer: {
+    command: 'npm run preview',
+    url: 'http://127.0.0.1:4173',
+    reuseExistingServer: false,
+    timeout: 60_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  },
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',

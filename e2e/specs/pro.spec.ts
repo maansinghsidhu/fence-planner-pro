@@ -103,14 +103,39 @@ async function stubVerification(page: Page, calls: unknown[]) {
   })
 }
 
+/**
+ * Sign in with the test account.
+ *
+ * The identity service throttles sign ins when the same account signs in
+ * again and again, so a throttled attempt is waited out and retried rather
+ * than failing the run.
+ */
 async function signIn(page: Page) {
-  await page.goto('/#/account')
-  await page.getByLabel('Email').fill(E2E_EMAIL)
-  await page.getByLabel('Password').fill(E2E_PASSWORD)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
-}
+  const signedIn = page.getByRole('heading', { name: 'Your account' })
 
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.goto('/#/account')
+    await page.getByLabel('Email').fill(E2E_EMAIL)
+    await page.getByLabel('Password').fill(E2E_PASSWORD)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+
+    const ok = await signedIn
+      .waitFor({ state: 'visible', timeout: 8000 })
+      .then(() => true)
+      .catch(() => false)
+    if (ok) return
+
+    await page.waitForTimeout(3000)
+  }
+
+  const message = await page
+    .getByTestId('account-error')
+    .innerText()
+    .catch(() => '')
+  await expect(signedIn, `Could not sign in. The app said: ${message}`).toBeVisible({
+    timeout: 15_000,
+  })
+}
 test.describe('pro purchase', () => {
   test.skip(!ADMIN_KEY || !E2E_PASSWORD, 'set FIREBASE_ADMIN_KEY_PATH and E2E_PASSWORD')
 
@@ -219,17 +244,19 @@ test.describe('pro purchase', () => {
       has: page.getByRole('heading', { name: 'In this estimate' }),
     })
     const row = inEstimate.getByTestId('price-wood.post.4x4')
-    await row.getByLabel('Low').fill('100')
-    await row.getByLabel('High').fill('120')
+    // Values nothing else would use, so the edit is always a real change.
+    await row.getByLabel('Low').fill('137')
+    await row.getByLabel('High').fill('149')
 
-    await expect(page.getByText('1 price changed')).toBeVisible()
+    // This price is now the user's own.
+    await expect(row.getByText('Your price')).toBeVisible()
 
     // Wait for the cloud write, then wipe the copy on the device and reload.
     // The price can only come back from the cloud.
     await page.waitForTimeout(2500)
     await page.evaluate(() => localStorage.removeItem('fpp.priceOverrides.v1'))
     await page.reload()
-    await expect(page.getByText('1 price changed')).toBeVisible()
+    await expect(row.getByText('Your price')).toBeVisible()
 
     await page.goto('/#/calculator')
     await expect(page.getByTestId('stat-material')).not.toHaveText(before)
@@ -239,5 +266,38 @@ test.describe('pro purchase', () => {
     await page.getByRole('button', { name: 'Go back to the guide prices' }).click()
     await expect(page.getByText('0 prices changed')).toBeVisible()
     await page.waitForTimeout(2500)
+  })
+
+  test('compares two projects side by side', async ({ page }) => {
+    admin('set-pro', uid)
+    await signIn(page)
+
+    // Save one privacy fence.
+    await page.goto('/#/calculator')
+    await page.getByLabel('Project name').fill('Back garden')
+    await page.getByRole('button', { name: /Save to this device/ }).click()
+    await expect(page.getByText('Saved on this device')).toBeVisible()
+
+    // And one vinyl fence, which costs a different amount.
+    await page.getByTestId('preset-vinyl').click()
+    await page.getByLabel('Project name').fill('Front garden')
+    await page.getByRole('button', { name: /Save to this device/ }).click()
+
+    await page.goto('/#/compare')
+    await expect(page.getByRole('heading', { name: 'Compare projects' })).toBeVisible()
+
+    // Pick the job on screen and one saved project.
+    await page.getByTestId('candidate-on-screen').click()
+    await page.locator('[data-testid^="candidate-p-"]').first().click()
+
+    const table = page.getByRole('table')
+    await expect(table).toBeVisible()
+    await expect(table.locator('thead th')).toHaveCount(3)
+    await expect(page.getByRole('rowheader', { name: 'Total', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What differs' })).toBeVisible()
+
+    // The diagram opens on its own, where it can be read.
+    await page.getByRole('button', { name: 'Diagram' }).first().click()
+    await expect(page.getByRole('heading', { name: /post layout/ })).toBeVisible()
   })
 })

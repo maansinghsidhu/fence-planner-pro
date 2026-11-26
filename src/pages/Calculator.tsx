@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { formatLength, formatMoney } from '@/engine'
 import { Badge, Callout, Card, LockChip } from '@/components/ui'
 import { shareQuote } from '@/lib/pdf'
+import { useProjects } from '@/lib/useProjects'
 import {
   FREE_LOCAL_PROJECT_LIMIT,
   PRO_LOCAL_PROJECT_LIMIT,
-  deleteCloudProject,
-  deleteLocalProject,
-  listCloudProjects,
   listLocalProjects,
-  mergeProjects,
   saveCloudProject,
   saveLocalProject,
   type SavedProject,
@@ -46,10 +43,17 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   )
 
   const handleSave = async () => {
+    const name = projectName.trim() || `Fence ${new Date().toLocaleDateString('en-US')}`
+
+    // Saving a project that already has this name updates it rather than
+    // making a second copy of the same job.
+    const existing = listLocalProjects().find(
+      (p) => p.name.trim().toLowerCase() === name.toLowerCase(),
+    )
     const project: SavedProject = {
-      id: `p-${Date.now()}`,
-      name: projectName.trim() || `Fence ${new Date().toLocaleDateString('en-US')}`,
-      createdAt: Date.now(),
+      id: existing?.id ?? `p-${Date.now()}`,
+      name,
+      createdAt: existing?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
       input,
       summary,
@@ -193,65 +197,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   )
 }
 
-export function ProjectsPage() {
+export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare' | 'pro') => void }) {
   const { update } = useCalc()
-  const { pro, user } = useAuth()
-  const [projects, setProjects] = useState<SavedProject[]>(() => listLocalProjects())
-  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'error'>(() =>
-    pro && user ? 'syncing' : 'idle',
-  )
-  const syncsToCloud = pro && user !== null
+  const { pro } = useAuth()
+  const { projects, syncState, syncsToCloud, load, remove } = useProjects()
   const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
-
-  const loadProjects = useCallback(async () => {
-    if (!syncsToCloud || !user) {
-      setProjects(listLocalProjects())
-      return
-    }
-    setSyncState('syncing')
-    try {
-      const cloud = await listCloudProjects(user.uid)
-      setProjects(mergeProjects(listLocalProjects(), cloud))
-      setSyncState('idle')
-    } catch {
-      // The device copy still works. The cloud copy is not available right
-      // now, so say so rather than showing a stale list as if it were current.
-      setProjects(listLocalProjects())
-      setSyncState('error')
-    }
-  }, [syncsToCloud, user])
-
-  // Pull the cloud copy in the background. The state changes happen in the
-  // promise callbacks, so the list renders the device copy straight away.
-  useEffect(() => {
-    if (!syncsToCloud || !user) return
-    let cancelled = false
-    listCloudProjects(user.uid)
-      .then((cloud) => {
-        if (cancelled) return
-        setProjects(mergeProjects(listLocalProjects(), cloud))
-        setSyncState('idle')
-      })
-      .catch(() => {
-        if (cancelled) return
-        setProjects(listLocalProjects())
-        setSyncState('error')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [syncsToCloud, user])
-
-  const handleDelete = async (id: string) => {
-    deleteLocalProject(id)
-    setProjects(listLocalProjects())
-    if (!syncsToCloud || !user) return
-    try {
-      await deleteCloudProject(user.uid, id)
-    } catch {
-      // Leaving a copy behind in the cloud is better than losing the delete.
-    }
-  }
 
   return (
     <div className="space-y-3">
@@ -308,7 +258,7 @@ export function ProjectsPage() {
                   <button
                     type="button"
                     className="btn btn-ghost px-2.5 py-1 text-xs text-alert-400"
-                    onClick={() => void handleDelete(p.id)}
+                    onClick={() => void remove(p.id)}
                   >
                     Delete
                   </button>
@@ -320,11 +270,22 @@ export function ProjectsPage() {
 
         {syncsToCloud && (
           <div className="mt-3">
-            <button type="button" className="btn btn-ghost" onClick={() => void loadProjects()}>
+            <button type="button" className="btn btn-ghost" onClick={() => void load()}>
               Sync now
             </button>
           </div>
         )}
+
+        <div className="mt-3">
+          <button
+            type="button"
+            className="btn btn-ghost w-full"
+            onClick={() => onNavigate('compare')}
+          >
+            Compare projects
+            {!pro && <LockChip label="Pro" />}
+          </button>
+        </div>
 
         {!pro && (
           <div className="mt-3">

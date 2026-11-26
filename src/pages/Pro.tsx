@@ -24,7 +24,7 @@ const PRO_FEATURES = [
   'Compare projects side by side',
 ]
 
-export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'calculator') => void }) {
+export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare') => void }) {
   const { pro, user, refreshPro } = useAuth()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -103,6 +103,13 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'calculator
             onClick={() => onNavigate('prices')}
           >
             Your price book
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost mt-2 w-full"
+            onClick={() => onNavigate('compare')}
+          >
+            Compare projects
           </button>
         </Card>
       ) : (
