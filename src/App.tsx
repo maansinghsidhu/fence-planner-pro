@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { InputPanel } from '@/components/InputPanel'
 import { Results } from '@/components/Results'
 import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
+import { AdvisorPage } from '@/pages/Advisor'
 import { ComparePage } from '@/pages/Compare'
 import { PriceBookPage } from '@/pages/PriceBook'
 import { ProPage } from '@/pages/Pro'
@@ -51,6 +52,7 @@ const PAGE_TITLES: Record<Route, string> = {
   projects: 'Projects',
   compare: 'Compare projects',
   prices: 'Your price book',
+  advisor: 'AI advisor',
   pro: 'Pro',
   account: 'Account',
   camera: 'Measure',
@@ -177,6 +179,7 @@ export default function App() {
         {route === 'projects' && <ProjectsPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'compare' && <ComparePage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'prices' && <PriceBookPage onNavigate={(r) => navigate(r as Route)} />}
+        {route === 'advisor' && <AdvisorPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'pro' && <ProPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'account' && <AccountPage />}
         {route === 'camera' && <CameraAssistPage onNavigate={(r) => navigate(r as Route)} />}

@@ -14,7 +14,7 @@ import {
   type SavedProject,
 } from '@/lib/projects'
 
-export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'pro' | 'camera') => void }) {
+export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'pro' | 'camera' | 'advisor') => void }) {
   const { input, result } = useCalc()
   const { user, pro } = useAuth()
   const [projectName, setProjectName] = useState('')
@@ -133,6 +133,10 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('camera')}>
               Measure from a photo
+              <LockChip label="Pro" />
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => onNavigate('advisor')}>
+              Ask the advisor
               <LockChip label="Pro" />
             </button>
           </div>

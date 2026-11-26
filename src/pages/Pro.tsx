@@ -19,12 +19,12 @@ const PRO_FEATURES = [
   'PDF quote with a branded take-off, shareable from the phone',
   'Custom waste allowance per project',
   'Measure a fence from a photo with AI, then confirm before it is used',
-  'AI advisor: describe the job in plain English',
+  'AI advisor: describe the job in plain English, and ask it follow-ups',
   'Your own price book, including your own labour rate, so the numbers match your supplier',
   'Compare projects side by side',
 ]
 
-export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare') => void }) {
+export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare' | 'advisor') => void }) {
   const { pro, user, refreshPro } = useAuth()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -110,6 +110,13 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare') 
             onClick={() => onNavigate('compare')}
           >
             Compare projects
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost mt-2 w-full"
+            onClick={() => onNavigate('advisor')}
+          >
+            Ask the AI advisor
           </button>
         </Card>
       ) : (

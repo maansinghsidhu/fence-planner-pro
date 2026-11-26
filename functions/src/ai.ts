@@ -1,9 +1,5 @@
-import { VertexAI } from '@google-cloud/vertexai'
-import { PROJECT_ID } from './admin'
+import { createModel, readJson } from './gemini'
 import type { FenceReading } from './admin'
-
-const LOCATION = process.env.VERTEX_LOCATION ?? 'us-central1'
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash'
 
 /**
  * The schema the model has to answer in. Zero means "not sure" so the
@@ -71,19 +67,10 @@ export async function analyseFencePhoto(
   imageBase64: string,
   mimeType: string,
 ): Promise<AnalysisResult> {
-  const vertex = new VertexAI({ project: PROJECT_ID, location: LOCATION })
-  const model = vertex.getGenerativeModel({
-    model: MODEL,
-    generationConfig: {
-      responseMimeType: 'application/json',
-      // The SDK types are stricter than the API accepts here.
-      responseSchema: RESPONSE_SCHEMA as never,
-      temperature: 0.2,
-    },
-    systemInstruction: {
-      role: 'system',
-      parts: [{ text: SYSTEM_PROMPT }],
-    },
+  const model = createModel({
+    schema: RESPONSE_SCHEMA,
+    system: SYSTEM_PROMPT,
+    temperature: 0.2,
   })
 
   const result = await model.generateContent([
@@ -96,15 +83,14 @@ export async function analyseFencePhoto(
     },
   ] as never)
 
-  const raw = result.response.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
-  const parsed = JSON.parse(raw) as {
+  const parsed = readJson<{
     postCount?: number
     estimatedHeightFt?: number
     material?: string
     style?: string
     confidence?: string
     notes?: string
-  }
+  }>(result)
 
   const confidence: FenceReading['confidence'] =
     parsed.confidence === 'high' || parsed.confidence === 'medium' ? parsed.confidence : 'low'

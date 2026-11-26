@@ -300,4 +300,66 @@ test.describe('pro purchase', () => {
     await page.getByRole('button', { name: 'Diagram' }).first().click()
     await expect(page.getByRole('heading', { name: /post layout/ })).toBeVisible()
   })
+
+  test('keeps the AI advisor behind Pro', async ({ page }) => {
+    await page.goto('/#/advisor')
+    await expect(page.getByText('A Pro feature')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Unlock Pro/ })).toBeVisible()
+  })
+
+  test('holds a conversation with the advisor and applies what it says', async ({ page }) => {
+    admin('set-pro', uid)
+
+    const calls: { question: string; history: { role: string; text: string }[] }[] = []
+    await page.route('**/askAdvisor', async (route) => {
+      const body = route.request().postDataJSON() as {
+        data: { question: string; history: { role: string; text: string }[] }
+      }
+      calls.push(body.data)
+      const payload = {
+        answer: 'A 6ft privacy fence is the right call here.',
+        recommendedFenceType: 'wood-privacy',
+        recommendedHeightFt: 6,
+        recommendedSpacingFt: 8,
+        estimatedRunFt: 150,
+        warnings: ['The slope changes the post lengths'],
+        questionsToAsk: ['Where is the boundary?'],
+        confidence: 'medium',
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ result: payload, data: payload }),
+      })
+    })
+
+    await signIn(page)
+    await page.goto('/#/advisor')
+    await expect(page.getByRole('heading', { name: 'AI advisor' })).toBeVisible()
+
+    // Ask about the job.
+    await page.getByLabel('Describe the job').fill(
+      'I need 150 feet of 6ft privacy fence along the back and the ground slopes.',
+    )
+    await page.getByRole('button', { name: 'Ask the advisor' }).click()
+
+    await expect(page.getByText('A 6ft privacy fence is the right call here.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'What it suggests' })).toBeVisible()
+    await expect(page.getByText('The slope changes the post lengths')).toBeVisible()
+    await expect(page.getByText('Where is the boundary?')).toBeVisible()
+
+    // Ask a follow up. It has to carry the first turn, or the model has no
+    // idea what it is being asked about.
+    await page.getByLabel('Describe the job').fill('Do the end posts need to be bigger?')
+    await page.getByRole('button', { name: 'Ask the advisor' }).click()
+    await expect.poll(() => calls.length).toBe(2)
+    expect(calls[1].history.map((h) => h.text)).toContain(
+      'I need 150 feet of 6ft privacy fence along the back and the ground slopes.',
+    )
+
+    // The advice can be written into the calculator. Each answer carries its
+    // own button, so the first one is the answer to the first question.
+    await page.getByRole('button', { name: 'Use this in the calculator' }).first().click()
+    await expect(page.getByText(/Changed the fence type/)).toBeVisible()
+  })
 })
