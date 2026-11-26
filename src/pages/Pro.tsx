@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { Badge, Callout, Card } from '@/components/ui'
-import { BILLING_PRODUCTS, startPurchase } from '@/lib/billing'
+import { MockBillingPanel } from '@/components/MockBillingPanel'
+import { BILLING_PRODUCTS, isMockBilling, queryProductPricing, startPurchase } from '@/lib/billing'
 import { confirmPurchase, listPendingPurchases, restorePro } from '@/lib/purchases'
 
 const FREE_FEATURES = [
@@ -30,6 +31,27 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare' |
   const [message, setMessage] = useState<string | null>(null)
   const [tone, setTone] = useState<'info' | 'good' | 'warn' | 'error'>('info')
   const [pending, setPending] = useState(() => listPendingPurchases().length)
+  const [playPrice, setPlayPrice] = useState<string | null>(null)
+
+  /**
+   * What Pro actually costs.
+   *
+   * Play prices the product per country, so the price on the phone can
+   * differ from the price on the website.
+   */
+  useEffect(() => {
+    let cancelled = false
+    queryProductPricing([BILLING_PRODUCTS.lifetime])
+      .then((products) => {
+        if (cancelled) return
+        const product = products.find((p) => p.productId === BILLING_PRODUCTS.lifetime)
+        if (product?.price) setPlayPrice(product.price)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleBuy = async () => {
     setBusy(true)
@@ -38,7 +60,8 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare' |
     try {
       const native = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
         .Capacitor
-      if (!native?.isNativePlatform?.()) {
+      // The mock stands in for Play, so the flow runs in the browser too.
+      if (!isMockBilling && !native?.isNativePlatform?.()) {
         setMessage(
           'Pro is sold through Google Play, so the purchase happens in the Android app. Download it from Google Play and sign in with the same account.',
         )
@@ -91,6 +114,8 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare' |
 
   return (
     <div className="space-y-3">
+      {isMockBilling && <MockBillingPanel />}
+
       {pro ? (
         <Card title="Pro is active">
           <Callout tone="good" title="Everything is unlocked">
@@ -122,7 +147,7 @@ export function ProPage({ onNavigate }: { onNavigate: (r: 'prices' | 'compare' |
       ) : (
         <Card title="Fence Planner Pro">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-3xl font-bold text-ink-100">$24.99</span>
+            <span className="text-3xl font-bold text-ink-100">{playPrice ?? '$24.99'}</span>
             <span className="text-sm text-ink-400">one time</span>
             <Badge tone="good">No subscription</Badge>
           </div>

@@ -8,6 +8,7 @@ import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
 import { AdvisorPage } from '@/pages/Advisor'
 import { ComparePage } from '@/pages/Compare'
 import { PriceBookPage } from '@/pages/PriceBook'
+import { isMockBilling } from '@/lib/billing'
 import { ProPage } from '@/pages/Pro'
 import { AccountPage } from '@/pages/Account'
 import { CameraAssistPage } from '@/pages/CameraAssist'
@@ -123,6 +124,8 @@ export default function App() {
             {user && (
               <Badge tone={pro ? 'pro' : 'neutral'}>{pro ? 'Pro' : 'Free'}</Badge>
             )}
+
+            {isMockBilling && <Badge tone="warn">Mock</Badge>}
 
             {/* desktop nav */}
             <nav className="hidden items-center gap-1 md:flex">

@@ -22,6 +22,7 @@ import {
 import { auth } from '@/firebase'
 import { syncProfile } from '@/lib/cloud'
 import { syncProEntitlement } from '@/lib/purchases'
+import { MOCK_PRO } from '@/lib/devFlags'
 
 export interface AuthContextValue {
   user: User | null
@@ -56,7 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const token = await u.getIdTokenResult()
       const claims = token.claims as { pro?: boolean } | undefined
-      const isPro = claims?.pro === true
+      // The Pro state is a claim the server sets. A mocked build can say so
+      // locally, so the purchase flow can be walked through end to end.
+      const isPro = claims?.pro === true || MOCK_PRO
       setPro(isPro)
       return isPro
     } catch {

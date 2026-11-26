@@ -111,6 +111,37 @@ cd android && ./gradlew assembleDebug      # or: build-release.cmd
 its properties are kept out of git; `android/keystore.properties` points at
 them.
 
+## Running without Google Play
+
+The billing service sits behind an interface, so the app can be developed and
+demonstrated without a Play account, a published product, or a phone.
+
+```bash
+npm run dev        # the mock is on in the dev server, always
+```
+
+The Pro page grows a **mock billing panel** while it is on, with buttons for
+the three things a purchase can do: succeed, be cancelled, or fail. A `Mock`
+badge sits in the header, so a mocked build is never mistaken for the real
+thing.
+
+To get the mock into a build — which is the only way to walk the purchase
+flow on an emulator, because the Play Store on an emulator cannot do in-app
+billing at all:
+
+```bash
+VITE_MOCK_BILLING=1 npm run build        # Play is faked
+VITE_MOCK_VERIFICATION=1 npm run build   # and the server's answer is faked too
+```
+
+With the verification faked as well, a purchase really does unlock Pro in the
+app. That is a development convenience and nothing more: **the mock fakes
+Google Play, never the entitlement.** The server still checks every purchase
+with Google, and the Pro state is a claim only the server can set. A release
+build cannot carry the mock at all — `import.meta.env.DEV` folds to false,
+the dead branch is dropped, and `npm run check:release` fails the build if
+the mock is in `dist/` anyway.
+
 ## The Android emulator
 
 The emulator is worth having: it is how the "Billing is not ready" bug was
@@ -296,8 +327,5 @@ most tests.
 - **The emulator cannot buy anything.** Its Play Store has no billing service.
 - **The advisor is a second opinion.** It reads the estimate on screen and
   argues about the job. It is not a quote and it does not know your prices.
-- **The Pro page shows $24.99.** The real price comes from Play and can
-  differ by country; the app should read it from the billing client rather
-  than hard-code it.
 - **Prices expire.** The guide is dated. The app says so, and Pro exists so
   you can use your own.

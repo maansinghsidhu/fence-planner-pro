@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/firebase'
+import { MOCK_VERIFICATION } from '@/lib/devFlags'
 
 /**
  * Thin, typed wrappers around the Cloud Functions this app calls.
@@ -53,6 +54,14 @@ const syncProfileFn = httpsCallable<Record<string, never>, SyncProfileResult>(
  * point where a payment turns into an entitlement.
  */
 export function verifyPlayPurchase(input: PlayPurchaseInput) {
+  if (MOCK_VERIFICATION) {
+    // The mocked server. It answers as though Google had confirmed the
+    // purchase, so the whole flow can be walked through without a Play
+    // account. A release build never takes this path.
+    return Promise.resolve({
+      data: { ok: true, pro: true, orderId: 'MOCK-ORDER', acknowledged: true },
+    })
+  }
   return verifyPlayPurchaseFn(input)
 }
 
@@ -60,6 +69,11 @@ export function verifyPlayPurchase(input: PlayPurchaseInput) {
  * Ask the server to check the purchases the device reports owning.
  */
 export function restorePlayPurchases(purchases: PlayPurchaseInput[]) {
+  if (MOCK_VERIFICATION) {
+    return Promise.resolve({
+      data: { ok: true, pro: true, products: [...new Set(purchases.map((p) => p.productId))] },
+    })
+  }
   return restorePlayPurchasesFn({ purchases })
 }
 

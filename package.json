@@ -15,7 +15,8 @@
     "e2e": "npm run build && playwright test",
     "e2e:shots": "playwright test --project=screenshots",
     "emulators": "firebase emulators:start --only auth,firestore,functions,hosting",
-    "deploy:hosting": "npm run build && firebase deploy --only hosting",
+    "check:release": "npm run build && node tools/check-release.mjs",
+    "deploy:hosting": "npm run build && node tools/check-release.mjs && firebase deploy --only hosting",
     "deploy:functions": "npm --prefix functions run build && firebase deploy --only functions",
     "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
   },
