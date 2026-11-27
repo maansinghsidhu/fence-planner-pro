@@ -4,7 +4,7 @@ import { functions } from '@/firebase'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { formatLength } from '@/engine'
-import { Badge, Callout, Card, LengthField, LockChip, NumberField } from '@/components/ui'
+import { Badge, Callout, Card, LengthField, NumberField } from '@/components/ui'
 
 interface AiReading {
   postCount: number | null
@@ -24,9 +24,9 @@ interface AiReading {
  * spacing the user confirms. The user always sees the number before it is
  * used and can change it.
  */
-export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculator') => void }) {
+export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator') => void }) {
   const { input, update, result } = useCalc()
-  const { pro, user } = useAuth()
+  const { user } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null)
@@ -80,22 +80,6 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calc
     onNavigate('calculator')
   }
 
-  if (!pro) {
-    return (
-      <Card title="Measure from a photo">
-        <div className="space-y-3">
-          <Callout tone="info" title="A Pro tool">
-            Photo measurement uses a vision model to count the posts and judge the fence, then you
-            confirm the numbers before anything is used.
-          </Callout>
-          <button type="button" className="btn btn-primary w-full" onClick={() => onNavigate('pro')}>
-            Unlock Pro
-            <LockChip label="" />
-          </button>
-        </div>
-      </Card>
-    )
-  }
 
   return (
     <div className="space-y-3">
@@ -232,7 +216,7 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calc
 
       {!user && (
         <Callout tone="info">
-          Sign in so your Pro entitlement follows you to the Android app.
+          Sign in so your projects and your price book follow you to every device.
         </Callout>
       )}
     </div>

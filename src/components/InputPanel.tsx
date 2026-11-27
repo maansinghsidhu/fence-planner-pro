@@ -14,14 +14,12 @@ import {
 import { FENCE_PRESETS } from '@/data/presets'
 import { US_FROST_DEPTHS } from '@/data/frost'
 import { useCalc } from '@/state/CalcContext'
-import { useAuth } from '@/auth/AuthContext'
 import {
   Badge,
   Callout,
   Card,
   Labeled,
   LengthField,
-  LockChip,
   NumberField,
   SegmentedControl,
   SelectField,
@@ -73,7 +71,6 @@ function Section({
 
 export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }) {
   const { input, update, updateLayout, applyPreset, includeLabor, setIncludeLabor } = useCalc()
-  const { pro } = useAuth()
   const units = input.units
 
   const [open, setOpen] = useState<Record<string, boolean>>({
@@ -595,7 +592,6 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
           <div>
             <div className="mb-1 flex items-center gap-2">
               <span className="label mb-0">Waste allowance</span>
-              {!pro && <LockChip label="Pro" />}
             </div>
             <NumberField
               label="Waste allowance"
@@ -605,53 +601,39 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
               min={0}
               max={50}
               step={1}
-              disabled={!pro}
             />
-            {!pro && (
-              <p className="mt-1 text-xs leading-relaxed text-ink-400">
-                The free version uses the standard allowance for this material. Pro lets you set your
-                own.
-              </p>
-            )}
+            <p className="mt-1 text-xs leading-relaxed text-ink-400">
+              The standard allowance for this material, and you can set your own.
+            </p>
           </div>
 
           <div>
             <div className="mb-1 flex items-center gap-2">
               <span className="label mb-0">Installed labour</span>
-              {!pro && <LockChip label="Pro" />}
             </div>
             <Toggle
               label="Include installed labour"
               checked={includeLabor}
               onChange={setIncludeLabor}
-              disabled={!pro}
-              hint={
-                pro
-                  ? 'Adds what your crew costs per foot, using the rate in your price book.'
-                  : 'Pro adds installed labour, priced with the rate in your own price book.'
-              }
+              hint="Adds what your crew costs per foot, using the rate in your price book."
             />
           </div>
 
           <div>
             <div className="mb-1 flex items-center gap-2">
               <span className="label mb-0">Your prices</span>
-              {!pro && <LockChip label="Pro" />}
             </div>
-            {pro ? (
-              <button
-                type="button"
-                className="btn btn-ghost w-full"
-                onClick={() => onNavigate('prices')}
-              >
-                Open your price book
-              </button>
-            ) : (
-              <p className="text-xs leading-relaxed text-ink-400">
-                Every price here comes from a contractor price guide dated 24 May 2026. Pro lets you
-                replace them with the prices you actually pay.
-              </p>
-            )}
+            <button
+              type="button"
+              className="btn btn-ghost w-full"
+              onClick={() => onNavigate('prices')}
+            >
+              Open your price book
+            </button>
+            <p className="mt-2 text-xs leading-relaxed text-ink-400">
+              Every price here comes from a contractor price guide dated 24 May 2026. Your price book
+              replaces them with the prices you actually pay.
+            </p>
           </div>
 
           <Callout tone="info">

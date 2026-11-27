@@ -12,20 +12,20 @@ import {
 /**
  * The user's saved projects.
  *
- * The list lives on the device and, for a Pro account, in the cloud. The
- * two are merged, newest copy wins, so a project saved on one device shows
- * up on the other.
+ * The list lives on the device and, for a signed-in account, in the cloud.
+ * The two are merged, newest copy wins, so a project saved on one device
+ * shows up on the other.
  */
 
 export type SyncState = 'idle' | 'syncing' | 'error'
 
 export function useProjects() {
-  const { pro, user } = useAuth()
+  const { user } = useAuth()
   const [projects, setProjects] = useState<SavedProject[]>(() => listLocalProjects())
   const [syncState, setSyncState] = useState<SyncState>(() =>
-    pro && user ? 'syncing' : 'idle',
+    user ? 'syncing' : 'idle',
   )
-  const syncsToCloud = pro && user !== null
+  const syncsToCloud = user !== null
 
   const load = useCallback(async () => {
     if (!syncsToCloud || !user) {

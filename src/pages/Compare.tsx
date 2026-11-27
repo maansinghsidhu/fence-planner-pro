@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { useProjects } from '@/lib/useProjects'
 import { compareProjects, type CompareCandidate } from '@/lib/compare'
 import { LayoutDiagram } from '@/components/LayoutDiagram'
-import { Badge, Callout, Card, LockChip } from '@/components/ui'
+import { Badge, Callout, Card } from '@/components/ui'
 
 /**
  * Compare projects side by side.
@@ -16,8 +15,7 @@ import { Badge, Callout, Card, LockChip } from '@/components/ui'
 
 const MAX_PROJECTS = 4
 
-export function ComparePage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculator') => void }) {
-  const { pro } = useAuth()
+export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => void }) {
   const { input, includeLabor, priceOverrides, update } = useCalc()
   const { projects } = useProjects()
   const [selected, setSelected] = useState<string[]>([])
@@ -38,10 +36,10 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculato
   const comparison = useMemo(() => {
     const chosen = candidates.filter((c) => selected.includes(c.id))
     return compareProjects(chosen, {
-      includeLabor: pro && includeLabor,
-      priceOverrides: pro ? priceOverrides : undefined,
+      includeLabor,
+      priceOverrides,
     })
-  }, [candidates, selected, includeLabor, priceOverrides, pro])
+  }, [candidates, selected, includeLabor, priceOverrides])
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -51,22 +49,6 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculato
     })
   }
 
-  if (!pro) {
-    return (
-      <Card title="Compare projects">
-        <div className="space-y-3">
-          <Callout tone="info" title="A Pro feature">
-            Put two projects side by side and see what differs: the run, the posts, the concrete
-            and what it costs. The numbers are worked out again with your own prices.
-          </Callout>
-          <button type="button" className="btn btn-primary w-full" onClick={() => onNavigate('pro')}>
-            Unlock Pro
-            <LockChip label="" />
-          </button>
-        </div>
-      </Card>
-    )
-  }
 
   const diagramProject = comparison.projects.find((p) => p.id === diagramFor) ?? null
 
@@ -116,7 +98,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculato
                             ).toLocaleDateString('en-US')}`}
                       </span>
                     </span>
-                    {candidate.onScreen && <Badge tone="pro">Current job</Badge>}
+                    {candidate.onScreen && <Badge tone="good">Current job</Badge>}
                     {on && <Badge tone="good">Picked</Badge>}
                   </button>
                 </li>

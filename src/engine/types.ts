@@ -243,7 +243,7 @@ export interface CostLine {
   unitHigh: number
   totalLow: number
   totalHigh: number
-  /** True when the price is a placeholder that the user can edit (Pro). */
+  /** True when the price is a placeholder that the user can edit. */
   estimated?: boolean
 }
 

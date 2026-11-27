@@ -2,31 +2,25 @@ import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { formatLength, formatMoney } from '@/engine'
-import { Badge, Callout, Card, LockChip } from '@/components/ui'
+import { Callout, Card } from '@/components/ui'
 import { shareQuote } from '@/lib/pdf'
 import { useProjects } from '@/lib/useProjects'
 import {
-  FREE_LOCAL_PROJECT_LIMIT,
-  PRO_LOCAL_PROJECT_LIMIT,
   listLocalProjects,
   saveCloudProject,
   saveLocalProject,
   type SavedProject,
 } from '@/lib/projects'
 
-export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'pro' | 'camera' | 'advisor') => void }) {
+export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'camera' | 'advisor') => void }) {
   const { input, result } = useCalc()
-  const { user, pro } = useAuth()
+  const { user } = useAuth()
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'error'>('idle')
-  const [pdfLocked, setPdfLocked] = useState(false)
 
-  const localCount = useMemo(() => listLocalProjects().length, [])
-  const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
-  const atLimit = localCount >= limit
-  const syncsToCloud = pro && user !== null
+  const syncsToCloud = user !== null
 
   const summary = useMemo(
     () => ({
@@ -75,13 +69,6 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   }
 
   const handleShare = async () => {
-    if (!pro) {
-      // The PDF quote is a paid feature. Say so where the button is, rather
-      // than sending the user away from the estimate they are working on.
-      setPdfLocked(true)
-      return
-    }
-    setPdfLocked(false)
     setShareState('idle')
     try {
       const outcome = await shareQuote(result, {
@@ -111,17 +98,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleSave}
-              disabled={atLimit}
-            >
+            <button type="button" className="btn btn-primary" onClick={handleSave}>
               {saved ? 'Saved' : syncsToCloud ? 'Save to this device and the cloud' : 'Save to this device'}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleShare}>
               PDF / share quote
-              <LockChip label="Pro" />
             </button>
             <button
               type="button"
@@ -133,20 +114,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('camera')}>
               Measure from a photo
-              <LockChip label="Pro" />
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('advisor')}>
               Ask the advisor
-              <LockChip label="Pro" />
             </button>
           </div>
-
-          {atLimit && (
-            <Callout tone="warn" title="Local limit reached">
-              The free version keeps {FREE_LOCAL_PROJECT_LIMIT} projects on this device. Pro keeps
-              unlimited projects and syncs them across devices.
-            </Callout>
-          )}
 
           {saved && (
             <Callout tone="good">
@@ -179,20 +151,10 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
             </Callout>
           )}
 
-          {pdfLocked && !pro && (
-            <Callout tone="info" title="The PDF quote is a Pro feature">
-              Pro builds a branded quote with the hole schedule, the take-off and the cost range,
-              and shares it straight from your phone. Printing the estimate is free.{' '}
-              <button type="button" className="underline" onClick={() => onNavigate('pro')}>
-                Unlock Pro
-              </button>
-            </Callout>
-          )}
-
           {!user && (
             <Callout tone="info" title="Sign in to sync">
-              You do not need an account to calculate. Sign in and Pro will sync your projects across
-              devices.
+              You do not need an account to calculate. Sign in and your projects follow you to every
+              device.
             </Callout>
           )}
         </div>
@@ -201,22 +163,13 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'p
   )
 }
 
-export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare' | 'pro') => void }) {
+export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => void }) {
   const { update } = useCalc()
-  const { pro } = useAuth()
   const { projects, syncState, syncsToCloud, load, remove } = useProjects()
-  const limit = pro ? PRO_LOCAL_PROJECT_LIMIT : FREE_LOCAL_PROJECT_LIMIT
 
   return (
     <div className="space-y-3">
-      <Card
-        title="Saved projects"
-        action={
-          <Badge tone={projects.length >= limit ? 'warn' : 'neutral'}>
-            {projects.length} / {limit}
-          </Badge>
-        }
-      >
+      <Card title="Saved projects">
         {syncState === 'syncing' && (
           <div className="mb-3">
             <Callout tone="info">Syncing with the cloud...</Callout>
@@ -287,18 +240,8 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare' | 'pro'
             onClick={() => onNavigate('compare')}
           >
             Compare projects
-            {!pro && <LockChip label="Pro" />}
           </button>
         </div>
-
-        {!pro && (
-          <div className="mt-3">
-            <Callout tone="info" title="Pro syncs across devices">
-              The free version stores {FREE_LOCAL_PROJECT_LIMIT} projects on this device only. Pro
-              stores unlimited projects in the cloud, so they follow you to the yard and back.
-            </Callout>
-          </div>
-        )}
       </Card>
     </div>
   )

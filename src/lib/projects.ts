@@ -81,10 +81,6 @@ export function mergeProjects(local: SavedProject[], cloud: SavedProject[]): Sav
   return [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
-/** Free accounts keep three projects on the device. */
-export const FREE_LOCAL_PROJECT_LIMIT = 3
-export const PRO_LOCAL_PROJECT_LIMIT = 100
-
 // ---------------------------------------------------------------- cloud
 
 export function cloudCollection(uid: string) {

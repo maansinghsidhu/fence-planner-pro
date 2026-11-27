@@ -304,11 +304,10 @@ export function Badge({
   tone = 'neutral',
 }: {
   children: ReactNode
-  tone?: 'neutral' | 'pro' | 'warn' | 'good'
+  tone?: 'neutral' | 'warn' | 'good'
 }) {
   const tones = {
     neutral: 'border-ink-700 bg-ink-800 text-ink-300',
-    pro: 'border-timber-600/40 bg-timber-500/15 text-timber-400',
     warn: 'border-alert-600/40 bg-alert-600/15 text-alert-400',
     good: 'border-meadow-600/40 bg-meadow-600/15 text-meadow-400',
   }
@@ -317,17 +316,6 @@ export function Badge({
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}
     >
       {children}
-    </span>
-  )
-}
-
-export function LockChip({ label = 'Pro' }: { label?: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-timber-600/40 bg-timber-500/15 px-2 py-0.5 text-[11px] font-semibold text-timber-400">
-      <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5H6V4.5a2 2 0 1 1 4 0V6Z" />
-      </svg>
-      {label}
     </span>
   )
 }

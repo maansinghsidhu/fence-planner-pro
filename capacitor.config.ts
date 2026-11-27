@@ -12,9 +12,6 @@ const config: CapacitorConfig = {
     captureInput: true,
     webContentsDebuggingEnabled: false,
   },
-  plugins: {
-    InAppBilling: {},
-  },
 }
 
 export default config

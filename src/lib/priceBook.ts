@@ -4,7 +4,7 @@ import { db } from '@/firebase'
 /**
  * The user's own price book.
  *
- * Every price in the guide is a range with a source and a date. A Pro user
+ * Every price in the guide is a range with a source and a date. A user
  * who buys from a different supplier replaces those ranges with their own,
  * and the estimate uses the user's numbers instead of the guide's.
  *

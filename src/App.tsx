@@ -8,8 +8,6 @@ import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
 import { AdvisorPage } from '@/pages/Advisor'
 import { ComparePage } from '@/pages/Compare'
 import { PriceBookPage } from '@/pages/PriceBook'
-import { isMockBilling } from '@/lib/billing'
-import { ProPage } from '@/pages/Pro'
 import { AccountPage } from '@/pages/Account'
 import { CameraAssistPage } from '@/pages/CameraAssist'
 import { Badge } from '@/components/ui'
@@ -31,11 +29,6 @@ const TABS: { route: Route; label: string; icon: string }[] = [
     icon: 'M4 6h4l2-2h4l2 2h4v13H4V6Zm8 3.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   },
   {
-    route: 'pro',
-    label: 'Pro',
-    icon: 'M12 2 4 6v6c0 5 3.4 9.3 8 10 4.6-.7 8-5 8-10V6l-8-4Z',
-  },
-  {
     route: 'account',
     label: 'Account',
     icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z',
@@ -54,7 +47,6 @@ const PAGE_TITLES: Record<Route, string> = {
   compare: 'Compare projects',
   prices: 'Your price book',
   advisor: 'AI advisor',
-  pro: 'Pro',
   account: 'Account',
   camera: 'Measure',
 }
@@ -62,7 +54,7 @@ const PAGE_TITLES: Record<Route, string> = {
 export default function App() {
   const [route, navigate] = useHashRoute()
   const { input, setUnits, result } = useCalc()
-  const { user, pro } = useAuth()
+  const { user } = useAuth()
   const [showResults, setShowResults] = useState(false)
   const [shownRoute, setShownRoute] = useState(route)
 
@@ -121,11 +113,7 @@ export default function App() {
               ))}
             </div>
 
-            {user && (
-              <Badge tone={pro ? 'pro' : 'neutral'}>{pro ? 'Pro' : 'Free'}</Badge>
-            )}
-
-            {isMockBilling && <Badge tone="warn">Mock</Badge>}
+            {user && <Badge tone="neutral">{user.email}</Badge>}
 
             {/* desktop nav */}
             <nav className="hidden items-center gap-1 md:flex">
@@ -181,16 +169,15 @@ export default function App() {
 
         {route === 'projects' && <ProjectsPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'compare' && <ComparePage onNavigate={(r) => navigate(r as Route)} />}
-        {route === 'prices' && <PriceBookPage onNavigate={(r) => navigate(r as Route)} />}
-        {route === 'advisor' && <AdvisorPage onNavigate={(r) => navigate(r as Route)} />}
-        {route === 'pro' && <ProPage onNavigate={(r) => navigate(r as Route)} />}
+        {route === 'prices' && <PriceBookPage />}
+        {route === 'advisor' && <AdvisorPage />}
         {route === 'account' && <AccountPage />}
         {route === 'camera' && <CameraAssistPage onNavigate={(r) => navigate(r as Route)} />}
       </main>
 
       {/* mobile bottom nav */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-4">
           {TABS.map((t) => {
             const active = route === t.route
             return (

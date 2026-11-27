@@ -4,13 +4,12 @@ A fence take-off for contractors: post spacing, post holes, concrete, materials 
 cost, for five fence types, in metric and imperial, with the frost line for all
 50 states.
 
-The calculator is **free and complete**. Pro is $24.99, once, and buys the
-workflow around it: cloud sync, a branded PDF quote, your own price book,
-installed labour, measurement from a photo, an AI advisor, and side-by-side
-comparison of projects.
+Everything is free. There is no subscription, no purchase and no account
+required to do the estimating — an account only syncs your projects and your
+price book between devices.
 
 - Web app: https://app1-9a6c0.web.app
-- Android: package `app.fenceplanner.pro`, in-app product `pro_lifetime`
+- Android: package `app.fenceplanner.pro`
 
 ![The calculator](e2e/screenshots/01-calculator-desktop.png)
 
@@ -32,19 +31,20 @@ The engine works out, for a run of fence:
 
 Five fence types: wood privacy, wood picket, chain link, vinyl, post and rail.
 
-![The Pro screen](e2e/screenshots/08-pro.png)
+Around the engine:
 
-## The Pro features
+- **A PDF quote.** A branded take-off with the hole schedule, the materials and
+  the cost, shared from the phone.
+- **Your own price book.** Your prices, your supplier, your labour rate. It
+  follows your account, so it works on every device.
+- **Compare projects.** Two to four side by side, with what differs.
+- **Measure from a photo.** A vision model counts the posts and judges the
+  fence; you confirm the numbers before anything is used.
+- **An AI advisor.** Describe the job in plain English and it thinks it through
+  with you: what the estimate says, what might change it, and what to ask the
+  customer before you order.
 
-| | |
-|---|---|
-| **Unlimited projects, synced in the cloud** | Follows the account to any device. |
-| **PDF quote** | Branded take-off, hole schedule and cost, shared from the phone. |
-| **Your own price book** | Your prices, your supplier, your labour rate. Synced. |
-| **Custom waste allowance** | Per project, not a global default. |
-| **Measure from a photo** | A vision model counts the posts and judges the fence; you confirm before it is used. |
-| **AI advisor** | Describe the job in plain English and it thinks it through with you. |
-| **Compare projects** | Two to four, side by side, with what differs. |
+![Your price book](e2e/screenshots/08-price-book.png)
 
 ## Running it
 
@@ -62,22 +62,12 @@ npm run preview        # serve the build on http://127.0.0.1:4173
 ```bash
 npm run lint           # ESLint, src and e2e
 npm run typecheck      # tsc, app and node projects
-npm test               # 158 unit tests (vitest)
-npm run e2e            # builds, then 25 end-to-end tests across three browser profiles
+npm test               # 137 unit tests (vitest)
+npm run e2e            # builds, then the end-to-end tests (playwright)
 ```
 
 The end-to-end suite starts its own preview server, so it always runs against a
-fresh build. Some of it needs a Firebase project and an account:
-
-```bash
-$env:FIREBASE_ADMIN_KEY_PATH = "path\to\service-account.json"
-$env:E2E_PASSWORD = "password for the e2e account"
-```
-
-Without those two the purchase tests skip and the rest still run. The purchase
-test signs in with an account the admin SDK manages, fakes Google Play at the
-Capacitor bridge and stubs the verification function at the network, so it
-checks the contract between the app and the server without a real purchase.
+fresh build.
 
 ### The cloud functions
 
@@ -111,41 +101,7 @@ cd android && ./gradlew assembleDebug      # or: build-release.cmd
 its properties are kept out of git; `android/keystore.properties` points at
 them.
 
-## Running without Google Play
-
-The billing service sits behind an interface, so the app can be developed and
-demonstrated without a Play account, a published product, or a phone.
-
-```bash
-npm run dev        # the mock is on in the dev server, always
-```
-
-The Pro page grows a **mock billing panel** while it is on, with buttons for
-the three things a purchase can do: succeed, be cancelled, or fail. A `Mock`
-badge sits in the header, so a mocked build is never mistaken for the real
-thing.
-
-To get the mock into a build — which is the only way to walk the purchase
-flow on an emulator, because the Play Store on an emulator cannot do in-app
-billing at all:
-
-```bash
-VITE_MOCK_BILLING=1 npm run build        # Play is faked
-VITE_MOCK_VERIFICATION=1 npm run build   # and the server's answer is faked too
-```
-
-With the verification faked as well, a purchase really does unlock Pro in the
-app. That is a development convenience and nothing more: **the mock fakes
-Google Play, never the entitlement.** The server still checks every purchase
-with Google, and the Pro state is a claim only the server can set. A release
-build cannot carry the mock at all — `import.meta.env.DEV` folds to false,
-the dead branch is dropped, and `npm run check:release` fails the build if
-the mock is in `dist/` anyway.
-
 ## The Android emulator
-
-The emulator is worth having: it is how the "Billing is not ready" bug was
-found, which would have failed on every real phone.
 
 ```bash
 # The SDK manager installs into ANDROID_SDK_ROOT. Use D: - C: is often short.
@@ -169,12 +125,10 @@ adb exec-out screencap -p > shot.png
 
 Two things to know:
 
-- The **Play Store image cannot do in-app billing**. The app reaches the
-  billing client and Play reports *"In-app billing API version 3 is not
-  supported on this device"*, which is what the emulator's Play Store says.
-  A real device with a real Play account is needed for the last mile.
-- If the device shows as `offline`, the adb server was not running when the
-  emulator started. `adb kill-server` then `adb start-server` fixes it.
+- The **adb server has to be running before the emulator starts**, or the device
+  sits at `offline` for ever. `adb kill-server` then `adb start-server` fixes it.
+- The emulator's **Play Store has no in-app billing service**, which is why
+  the app on it reports that Play is unavailable. Nothing else needs Play.
 
 ## Firebase
 
@@ -217,78 +171,33 @@ GEMINI_MODEL=gemini-3.8-flash,gemini-3.1-flash-lite,gemini-3.5-flash
 
 The Vertex AI SDK is not used: it builds its URL from the location and so
 cannot express the global endpoint, and it is past its own removal date. The
-call is made directly with the auth client the Play API already uses.
+call is made directly with the auth client the Play API used.
 
-## Google Play
+## If you want billing back
 
-Pro is a one-time in-app purchase, `pro_lifetime`, at $24.99.
+The app used to sell a Pro tier through Google Play. It does not any more, and
+none of that code is in the tree. If you want it, `git revert` the commit that
+took it out, and then the Play Console work is:
 
-### 1. Create the app
-
-In the Play Console, create the app for the package **`app.fenceplanner.pro`**.
-
-### 2. Upload key certificate
-
-Upload the upload key's certificate (`android/keystore.properties` has the
-keystore). Google Play signs the app with its own key.
-
-### 3. Read the Play App Signing SHA-1
-
-Play Console → Setup → App integrity → App signing key certificate → SHA-1.
-Add it to the Firebase project under the **Android app**, then regenerate
-`android/app/google-services.json`:
-
-```bash
-npx firebase apps:sdkconfig ANDROID <appId> -o android/app/google-services.json
-```
-
-Rebuild the bundle after this. A device that does not have both SHA-1s
-registered will not get a working Firebase session on the phone.
-
-### 4. Create the product
-
-In-app products → create `pro_lifetime` at $24.99, one time, and **publish
-it**. A draft product cannot be bought and `queryProductDetails` returns
-nothing for it.
-
-### 5. Invite the service account
-
-The Cloud Function that verifies a purchase calls the Play Developer API with
-its own service account. Share the Play Console with it:
-
-- Play Console → Users and permissions → Invite users
-- Email: `firebase-adminsdk-fbsvc@app1-9a6c0.iam.gserviceaccount.com`
-- Permissions: **View financial data** and **Manage orders and subscriptions**
-
-Without those the purchase check fails with *"The Play Developer API is not
-authorised for this service account yet."*
-
-### 6. Test a purchase
-
-The Play Console has no dummy cards. A real purchase is made with:
-
-- the app published to **internal testing** (or another track),
-- the **product published and active**,
-- the buying Google account added under Play Console → Settings → License
-  testing, and signed into the phone's Play Store.
-
-The emulator's Play Store cannot do in-app billing at all, so this is done on
-a physical device.
-
-### 7. What happens when a purchase is made
-
-1. The phone asks Play for the purchase and gets a purchase token.
-2. The app sends the token to `verifyPlayPurchase`.
-3. The function checks the token with the Play Developer API, records the
-   purchase, binds the token to the account, acknowledges it with Google and
-   sets the `pro` claim on the user.
-4. The app refreshes its token and the Pro features open.
-
-The client can never grant itself Pro: the claim is only ever set by the
-function, from a purchase Google has confirmed.
-
-A purchase that cannot be confirmed is **queued on the device** and retried,
-so money is never taken without Pro arriving.
+1. **Create the app** in the Play Console for the package
+   `app.fenceplanner.pro`.
+2. **Upload the upload key's certificate** (from `android/keystore.properties`).
+   Google Play signs the app with its own key.
+3. **Read the Play App Signing SHA-1** — Play Console → Setup → App integrity →
+   App signing key certificate → SHA-1. Add it to the Firebase project under
+   the **Android app**, then regenerate the config:
+   `npx firebase apps:sdkconfig ANDROID <appId> -o android/app/google-services.json`
+   and rebuild. A device without both SHA-1s registered gets no working
+   Firebase session.
+4. **Create the in-app product** `pro_lifetime`, one time, and **publish** it.
+   A draft product cannot be bought and `queryProductDetails` returns nothing
+   for it.
+5. **Invite the service account** — Play Console → Users and permissions →
+   Invite users — `firebase-adminsdk-fbsvc@app1-9a6c0.iam.gserviceaccount.com`
+   with **View financial data** and **Manage orders and subscriptions**.
+6. **Test a purchase.** The Play Console has no dummy cards, so it is done
+   with the app on internal testing, the product published, and the buying
+   account added under Settings → License testing.
 
 ## Where the prices come from
 
@@ -298,10 +207,9 @@ and in the PDF. The main source is the Visual Fence Pro contractor cost guide
 published fence calculators.
 
 Some rows have no published source and are marked **Estimate** in the price
-book. Pro users are expected to replace them with their own prices, which is
-what the price book is for. Installed labour is one of those rows: there is no
-published labour rate for a crew, so the guide carries a placeholder and the
-price book carries the user's own.
+book. The price book is there so you can replace them with your own prices,
+including your labour rate: there is no published rate for a crew, so the guide
+carries a placeholder and your book carries yours.
 
 ## The code
 
@@ -310,12 +218,12 @@ src/
   engine/        the calculation. No React, no Firebase.
   data/          the price book, the presets and the frost depths.
   state/         the calculator's state.
-  auth/          Firebase Auth, and the Pro claim.
-  lib/           projects, the price book, purchases, billing, the PDF.
-  pages/         calculator, projects, compare, price book, advisor, pro, account, camera.
+  auth/          Firebase Auth.
+  lib/           projects, the price book, the PDF, the comparison.
+  pages/         calculator, projects, compare, price book, advisor, account, camera.
   components/    the input panel, the results, the diagrams, the ui kit.
-functions/       the Cloud Functions: play verification, the AI, the profile.
-android/         the Capacitor app and the native billing plugin.
+functions/       the Cloud Functions: the profile, the photo tool, the advisor.
+android/         the Capacitor app.
 e2e/             the Playwright tests and the screenshots.
 ```
 
@@ -324,8 +232,13 @@ most tests.
 
 ## Known limitations
 
-- **The emulator cannot buy anything.** Its Play Store has no billing service.
 - **The advisor is a second opinion.** It reads the estimate on screen and
-  argues about the job. It is not a quote and it does not know your prices.
-- **Prices expire.** The guide is dated. The app says so, and Pro exists so
-  you can use your own.
+  argues about the job. It is not a quote, it does not know your prices, and it
+  costs a model call every time you ask.
+- **Every signed-in account syncs to Firestore.** There is no tier, so the
+  storage and the model calls come out of the project's quota.
+- **Prices expire.** The guide is dated. The app says so, and the price book
+  is there so you can use your own.
+- **The photo tool needs a real photo of a real fence.** It counts posts and
+  judges the fence; it does not measure, and it asks you to confirm before
+  anything is used.

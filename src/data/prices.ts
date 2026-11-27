@@ -3,7 +3,7 @@
  *
  * Prices are US wholesale/retail ranges from the sources noted on each row,
  * dated so the UI can show that prices expire. Anything not confidently
- * sourced is flagged `estimated` and is editable by Pro users.
+ * sourced is flagged `estimated` and is editable by the user.
  *
  * Primary source: Visual Fence Pro contractor cost guide (24 May 2026)
  *   https://visualfencepro.com/resources/fence-material-cost-guide.html
@@ -500,7 +500,7 @@ export const PRICE_BOOK: PriceEntry[] = [
   // ---- installed labour ----
   //
   // These are what a crew costs per linear foot, not a material price. They
-  // are here because a Pro user prices their own work, and because a quote
+  // are here because the user prices their own work, and because a quote
   // that leaves out labour is not a quote. Like the rest of the placeholder
   // rows they carry no published source, so they are marked as estimates and
   // the user is expected to replace them with their own.

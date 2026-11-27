@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
-import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { askAdvisor, buildContext, normaliseAnswer } from '@/lib/advisor'
 import type { AdvisorAnswer } from '@/lib/advisor'
 import { formatLength, formatMoney, type FenceType } from '@/engine'
-import { Badge, Callout, Card, LockChip } from '@/components/ui'
+import { Badge, Callout, Card } from '@/components/ui'
 
 /**
  * The AI advisor.
@@ -27,8 +26,7 @@ const STARTERS = [
   'Replacing a chain link fence 120 feet long, 6 feet high, and the soil is sandy.',
 ]
 
-export function AdvisorPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculator') => void }) {
-  const { pro } = useAuth()
+export function AdvisorPage() {
   const { input, result, applyPreset, update, updateLayout } = useCalc()
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
@@ -102,23 +100,6 @@ export function AdvisorPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculato
     )
   }
 
-  if (!pro) {
-    return (
-      <Card title="AI advisor">
-        <div className="space-y-3">
-          <Callout tone="info" title="A Pro feature">
-            Describe the job in your own words and the advisor helps you think it through: what
-            the estimate says, what might change it, and what to ask the customer before you
-            order.
-          </Callout>
-          <button type="button" className="btn btn-primary w-full" onClick={() => onNavigate('pro')}>
-            Unlock Pro
-            <LockChip label="" />
-          </button>
-        </div>
-      </Card>
-    )
-  }
 
   return (
     <div className="space-y-3">

@@ -113,7 +113,7 @@ export interface CostOptions {
   concrete: ConcreteSpec
   /** Include installed labour in the totals. */
   includeLabor: boolean
-  /** Pro users can override any price. */
+  /** The user's own prices, replacing the guide's. */
   overrides?: Record<string, { low: number; high: number }>
 }
 

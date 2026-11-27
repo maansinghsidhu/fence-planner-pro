@@ -105,30 +105,28 @@ test.describe('calculator', () => {
   })
 })
 
-test.describe('free tier', () => {
-  test('does not hand out the PDF quote without Pro', async ({ page }) => {
+test.describe('everything is free', () => {
+  test('gives everyone the PDF quote', async ({ page }) => {
     await page.goto('/#/calculator')
     await page.getByRole('button', { name: /PDF \/ share quote/ }).click()
-    await expect(page.getByText('The PDF quote is a Pro feature')).toBeVisible()
+    await expect(page.getByText('Quote downloaded as a PDF.')).toBeVisible()
   })
 
-  test('says the PDF quote is a Pro feature before anything is downloaded', async ({ page }) => {
-    await page.goto('/#/calculator')
-    const download = page.waitForEvent('download', { timeout: 2500 }).catch(() => null)
-    await page.getByRole('button', { name: /PDF \/ share quote/ }).click()
-    expect(await download).toBeNull()
-    await expect(page.getByText('The PDF quote is a Pro feature')).toBeVisible()
-  })
-
-  test('tells a browser visitor that Google Play is not available', async ({ page }) => {
-    await page.goto('/#/pro')
-    await page.getByRole('button', { name: 'Restore a purchase' }).click()
-    await expect(page.getByText(/not available on this device/i)).toBeVisible()
-  })
-
-  test('offers printing for free', async ({ page }) => {
+  test('offers printing', async ({ page }) => {
     await page.goto('/#/calculator')
     await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled()
+  })
+
+  test('opens the price book without asking for anything', async ({ page }) => {
+    await page.goto('/#/prices')
+    await expect(page.getByRole('heading', { name: 'Your price book' })).toBeVisible()
+    await expect(page.getByText('Your price changed')).toHaveCount(0)
+  })
+
+  test('opens the advisor without asking for anything', async ({ page }) => {
+    await page.goto('/#/advisor')
+    await expect(page.getByRole('heading', { name: 'AI advisor' })).toBeVisible()
+    await expect(page.getByLabel('Describe the job')).toBeEnabled()
   })
 })
 
@@ -140,21 +138,17 @@ test.describe('navigation', () => {
     await page.goto('/#/projects')
     await expect(page.getByText('Saved projects')).toBeVisible()
 
-    await page.goto('/#/pro')
-    await expect(page.getByText('What Pro adds')).toBeVisible()
+    await page.goto('/#/prices')
+    await expect(page.getByRole('heading', { name: 'Your price book' })).toBeVisible()
 
     await page.goto('/#/account')
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 
     await page.goto('/#/camera')
-    await expect(page.getByText('A Pro tool')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Take or choose a photo' })).toBeVisible()
 
     // The hash router must move between tabs without a page load.
     await page.goto('/#/calculator')
-    await clickNav(page, 'pro')
-    await expect(page).toHaveURL(/#\/pro/)
-    await expect(page.getByText('What Pro adds')).toBeVisible()
-
     await clickNav(page, 'projects')
     await expect(page).toHaveURL(/#\/projects/)
     await expect(page.getByText('Saved projects')).toBeVisible()
@@ -200,16 +194,20 @@ test.describe('screenshots', () => {
     await page.waitForTimeout(500)
     await shot(page, '07-projects')
 
-    await page.goto('/#/pro')
+    await page.goto('/#/prices')
     await page.waitForTimeout(500)
-    await shot(page, '08-pro')
+    await shot(page, '08-price-book')
+
+    await page.goto('/#/advisor')
+    await page.waitForTimeout(500)
+    await shot(page, '09-advisor')
 
     await page.goto('/#/account')
     await page.waitForTimeout(500)
-    await shot(page, '09-account')
+    await shot(page, '10-account')
 
     await page.goto('/#/camera')
     await page.waitForTimeout(500)
-    await shot(page, '10-camera')
+    await shot(page, '11-camera')
   })
 })

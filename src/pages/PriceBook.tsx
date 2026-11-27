@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { calculate, formatMoney, priceIdFor } from '@/engine'
 import { PRICE_BOOK, PRICE_GROUPS, priceById, type PriceEntry } from '@/data/prices'
 import { isValidOverride } from '@/lib/priceBook'
-import { Badge, Callout, Card, LockChip, NumberField } from '@/components/ui'
+import { Badge, Callout, Card, NumberField } from '@/components/ui'
 
 /**
  * The user's own price book.
  *
- * The guide's prices are a budgeting aid. A Pro user who buys from a
+ * The guide's prices are a budgeting aid. A user who buys from a
  * different supplier replaces them with their own, and the estimate uses the
  * user's numbers from then on.
  */
@@ -112,8 +111,7 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
   )
 }
 
-export function PriceBookPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calculator') => void }) {
-  const { pro } = useAuth()
+export function PriceBookPage() {
   const {
     input,
     result,
@@ -147,9 +145,9 @@ export function PriceBookPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calcula
 
   /** What the estimate would cost with the guide's prices instead. */
   const guideTotal = useMemo(() => {
-    const guide = calculate(input, { includeLabor: pro && includeLabor })
+    const guide = calculate(input, { includeLabor })
     return { low: guide.cost.totalLow, high: guide.cost.totalHigh }
-  }, [input, includeLabor, pro])
+  }, [input, includeLabor])
 
   const filtered = useMemo(() => {
     const needle = filter.trim().toLowerCase()
@@ -160,22 +158,6 @@ export function PriceBookPage({ onNavigate }: { onNavigate: (r: 'pro' | 'calcula
     )
   }, [filter])
 
-  if (!pro) {
-    return (
-      <Card title="Your price book">
-        <div className="space-y-3">
-          <Callout tone="info" title="A Pro feature">
-            Set the prices you actually pay and the estimate uses them instead of the guide's. Your
-            book follows your account, so it works on every device you use.
-          </Callout>
-          <button type="button" className="btn btn-primary w-full" onClick={() => onNavigate('pro')}>
-            Unlock Pro
-            <LockChip label="" />
-          </button>
-        </div>
-      </Card>
-    )
-  }
 
   const priceOf = (id: string) => priceOverrides[id]
 

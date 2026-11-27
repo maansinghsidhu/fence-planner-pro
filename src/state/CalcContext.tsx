@@ -31,7 +31,7 @@ interface CalcContextValue {
   setUnits: (units: FenceInput['units']) => void
   includeLabor: boolean
   setIncludeLabor: (v: boolean) => void
-  /** Pro-only: the user's own prices, keyed by price book id. */
+  /** The user's own prices, keyed by price book id. */
   priceOverrides: PriceOverrides
   setPriceOverride: (id: string, low: number, high: number) => void
   clearPriceOverride: (id: string) => void
@@ -63,7 +63,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     loadLocalPriceBook(),
   )
 
-  const { pro, user } = useAuth()
+  const { user } = useAuth()
   const uid = user?.uid ?? null
 
   // The overrides live in a ref as well, so a change made a second after
@@ -109,7 +109,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
    */
   const scheduleCloudSave = useCallback(
     (prices: PriceOverrides) => {
-      if (!pro || !uid) return
+      if (!uid) return
       if (cloudTimer.current !== null) window.clearTimeout(cloudTimer.current)
       cloudTimer.current = window.setTimeout(() => {
         void saveCloudPriceBook(uid, prices).catch(() => {
@@ -118,7 +118,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
         })
       }, 1200)
     },
-    [pro, uid],
+    [uid],
   )
 
   const applyOverrides = useCallback(
@@ -158,7 +158,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
   // Pull the cloud copy in when the account changes, and merge it with the
   // device copy so a price changed on either one survives.
   useEffect(() => {
-    if (!pro || !uid) return
+    if (!uid) return
     let cancelled = false
     loadCloudPriceBook(uid)
       .then((cloud) => {
@@ -176,7 +176,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [pro, uid, scheduleCloudSave])
+  }, [uid, scheduleCloudSave])
 
   // A price book that is not being used must not be written to the cloud
   // when the account changes.
@@ -187,10 +187,10 @@ export function CalcProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const engineOptions: EngineOptions = useMemo(
-    // The user's own prices are a Pro feature, and so is installed labour,
-    // which comes out of the same price book.
-    () => ({ includeLabor: pro && includeLabor, priceOverrides: pro ? priceOverrides : undefined }),
-    [includeLabor, priceOverrides, pro],
+    // Installed labour comes out of the same price book as the materials, so
+    // the user's own rate is used whenever they have set one.
+    () => ({ includeLabor, priceOverrides }),
+    [includeLabor, priceOverrides],
   )
 
   const result = useMemo(() => calculate(input, engineOptions), [input, engineOptions])

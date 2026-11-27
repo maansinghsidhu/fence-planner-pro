@@ -1,22 +1,11 @@
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
-import { Badge, Callout, Card, SegmentedControl } from '@/components/ui'
-import { listPendingPurchases, restorePro } from '@/lib/purchases'
+import { Callout, Card, SegmentedControl } from '@/components/ui'
 
 type Mode = 'signin' | 'signup'
 
 export function AccountPage() {
-  const {
-    user,
-    pro,
-    loading,
-    signIn,
-    signUp,
-    signInWithGoogle,
-    signOut,
-    resetPassword,
-    refreshPro,
-  } = useAuth()
+  const { user, loading, signIn, signUp, signInWithGoogle, signOut, resetPassword } = useAuth()
   const [mode, setMode] = useState<Mode>('signin')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -24,12 +13,6 @@ export function AccountPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [pending, setPending] = useState(() => listPendingPurchases().length)
-  const [restoring, setRestoring] = useState(false)
-  const [restoreNote, setRestoreNote] = useState<{
-    tone: 'info' | 'warn' | 'error' | 'good'
-    text: string
-  } | null>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,27 +41,6 @@ export function AccountPage() {
     }
   }
 
-  const handleRestore = async () => {
-    setRestoring(true)
-    setRestoreNote(null)
-    try {
-      const outcome = await restorePro()
-      setPending(outcome.pending)
-      if (outcome.granted) {
-        await refreshPro()
-        setRestoreNote({ tone: 'good', text: outcome.message })
-      } else {
-        setRestoreNote({ tone: outcome.noPlay ? 'info' : 'warn', text: outcome.message })
-      }
-    } catch (e) {
-      setRestoreNote({
-        tone: 'error',
-        text: e instanceof Error ? e.message : 'The purchase could not be checked.',
-      })
-    } finally {
-      setRestoring(false)
-    }
-  }
 
   if (loading) {
     return (
@@ -91,10 +53,7 @@ export function AccountPage() {
   if (user) {
     return (
       <div className="space-y-3">
-        <Card
-          title="Your account"
-          action={<Badge tone={pro ? 'good' : 'neutral'}>{pro ? 'Pro' : 'Free'}</Badge>}
-        >
+        <Card title="Your account">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-ink-400">Name</dt>
@@ -112,38 +71,11 @@ export function AccountPage() {
           </button>
         </Card>
 
-        {!pro && (
-          <Callout tone="info" title="What Pro adds">
-            Cloud sync for your projects, PDF quotes, custom waste, photo measurement and the AI
-            advisor. One payment, no subscription.
-          </Callout>
-        )}
-
-        <Card title="Your purchase">
-          <div className="space-y-3">
-            {pending > 0 && (
-              <Callout tone="warn" title="Waiting for Google Play">
-                A purchase on this device has not been confirmed yet. It will be checked again the
-                next time you open the app. Nothing has been lost.
-              </Callout>
-            )}
-
-            <p className="text-sm leading-relaxed text-ink-300">
-              Pro belongs to your account, so it follows you to every device you sign in on. If you
-              bought it and this account does not show it, check again.
-            </p>
-
-            <button
-              type="button"
-              className="btn btn-ghost w-full"
-              disabled={restoring}
-              onClick={() => void handleRestore()}
-            >
-              {restoring ? 'Checking...' : 'Check for a purchase'}
-            </button>
-
-            {restoreNote && <Callout tone={restoreNote.tone}>{restoreNote.text}</Callout>}
-          </div>
+        <Card title="Your price book">
+          <p className="text-sm leading-relaxed text-ink-300">
+            Your own prices and your labour rate are stored against your account, so they follow you
+            to every device you sign in on.
+          </p>
         </Card>
       </div>
     )
@@ -280,8 +212,8 @@ export function AccountPage() {
         )}
 
         <Callout tone="info">
-          You do not need an account to use the calculator. An account is only needed for Pro and for
-          syncing projects between devices.
+          You do not need an account to use the calculator. An account is only needed for syncing
+          your projects and your price book between devices.
         </Callout>
       </div>
     </Card>

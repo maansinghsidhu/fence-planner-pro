@@ -6,7 +6,6 @@ export type Route =
   | 'compare'
   | 'prices'
   | 'advisor'
-  | 'pro'
   | 'account'
   | 'camera'
 
@@ -16,7 +15,6 @@ const ROUTES: Route[] = [
   'compare',
   'prices',
   'advisor',
-  'pro',
   'account',
   'camera',
 ]
