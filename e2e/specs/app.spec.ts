@@ -209,5 +209,9 @@ test.describe('screenshots', () => {
     await page.goto('/#/camera')
     await page.waitForTimeout(500)
     await shot(page, '11-camera')
+
+    await page.goto('/#/whatif')
+    await page.waitForTimeout(500)
+    await shot(page, '12-what-if')
   })
 })

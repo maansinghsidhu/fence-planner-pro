@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { formatLength, formatMoney } from '@/engine'
 import { Callout, Card } from '@/components/ui'
 import { shareQuote } from '@/lib/pdf'
+import { downloadCsv, shoppingListCsv } from '@/lib/csv'
 import { useProjects } from '@/lib/useProjects'
 import {
   listLocalProjects,
@@ -12,7 +13,7 @@ import {
   type SavedProject,
 } from '@/lib/projects'
 
-export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'camera' | 'advisor') => void }) {
+export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif') => void }) {
   const { input, result } = useCalc()
   const { user } = useAuth()
   const [projectName, setProjectName] = useState('')
@@ -80,6 +81,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
     }
   }
 
+  const handleShoppingList = () => {
+    const name = (projectName.trim() || 'fence-estimate').replace(/[^a-z0-9]+/gi, '-').toLowerCase()
+    downloadCsv(`${name}-materials.csv`, shoppingListCsv(result))
+  }
+
   return (
     <div className="space-y-4">
       <Card title="Save and share">
@@ -118,6 +124,12 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('advisor')}>
               Ask the advisor
             </button>
+            <button type="button" className="btn btn-ghost" onClick={() => onNavigate('whatif')}>
+              What if
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={handleShoppingList}>
+              Shopping list
+            </button>
           </div>
 
           {saved && (
@@ -136,8 +148,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
 
           {syncState === 'error' && (
             <Callout tone="warn" title="Saved here, not in the cloud">
-              The project is safe on this device. It will be synced the next time you open the
-              projects list.
+              Saved on this device.
             </Callout>
           )}
 
@@ -153,8 +164,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
 
           {!user && (
             <Callout tone="info" title="Sign in to sync">
-              You do not need an account to calculate. Sign in and your projects follow you to every
-              device.
+              Sign in to sync across devices.
             </Callout>
           )}
         </div>
@@ -184,7 +194,7 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
         )}
         {projects.length === 0 ? (
           <Callout tone="info">
-            Nothing saved yet. Save a project from the calculator and it will appear here.
+            Nothing saved yet.
           </Callout>
         ) : (
           <ul className="space-y-2">

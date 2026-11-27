@@ -8,6 +8,7 @@ import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
 import { AdvisorPage } from '@/pages/Advisor'
 import { ComparePage } from '@/pages/Compare'
 import { PriceBookPage } from '@/pages/PriceBook'
+import { WhatIfPage } from '@/pages/WhatIf'
 import { AccountPage } from '@/pages/Account'
 import { CameraAssistPage } from '@/pages/CameraAssist'
 import { Badge } from '@/components/ui'
@@ -46,6 +47,7 @@ const PAGE_TITLES: Record<Route, string> = {
   projects: 'Projects',
   compare: 'Compare projects',
   prices: 'Your price book',
+  whatif: 'What if',
   advisor: 'AI advisor',
   account: 'Account',
   camera: 'Measure',
@@ -170,6 +172,7 @@ export default function App() {
         {route === 'projects' && <ProjectsPage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'compare' && <ComparePage onNavigate={(r) => navigate(r as Route)} />}
         {route === 'prices' && <PriceBookPage />}
+        {route === 'whatif' && <WhatIfPage />}
         {route === 'advisor' && <AdvisorPage />}
         {route === 'account' && <AccountPage />}
         {route === 'camera' && <CameraAssistPage onNavigate={(r) => navigate(r as Route)} />}

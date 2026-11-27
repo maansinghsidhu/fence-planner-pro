@@ -72,10 +72,9 @@ export function AccountPage() {
         </Card>
 
         <Card title="Your price book">
-          <p className="text-sm leading-relaxed text-ink-300">
-            Your own prices and your labour rate are stored against your account, so they follow you
-            to every device you sign in on.
-          </p>
+            <p className="text-sm leading-relaxed text-ink-300">
+              Your prices follow your account.
+            </p>
         </Card>
       </div>
     )
@@ -212,8 +211,7 @@ export function AccountPage() {
         )}
 
         <Callout tone="info">
-          You do not need an account to use the calculator. An account is only needed for syncing
-          your projects and your price book between devices.
+          An account syncs your projects and price book.
         </Callout>
       </div>
     </Card>

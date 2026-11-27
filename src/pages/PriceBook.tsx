@@ -172,10 +172,9 @@ export function PriceBookPage() {
         }
       >
         <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-ink-300">
-            Every price here is a range with a source and a date. Change the ones that are wrong
-            for you and the estimate uses your numbers. Putting the guide's price back is one tap.
-          </p>
+            <p className="text-sm leading-relaxed text-ink-300">
+              Your prices replace the guide's.
+            </p>
 
           {overrideCount > 0 && (
             <Callout tone="good">

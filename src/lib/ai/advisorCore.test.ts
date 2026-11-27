@@ -1,11 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-
-// The advisor's helpers do not talk to Firebase, so the SDK is stubbed out
-// rather than pulled into the test.
-vi.mock('@/firebase', () => ({ functions: {} }))
-
-const { buildContext, capHistory, normaliseAnswer } = await import('@/lib/advisor')
-type AdvisorAnswer = import('@/lib/advisor').AdvisorAnswer
+import { describe, expect, it } from 'vitest'
+const { buildContext, capHistory, normaliseAnswer } = await import('@/lib/ai/advisorCore')
+type AdvisorAnswer = import('@/lib/ai/types').AdvisorAnswer
 const { calculate } = await import('@/engine')
 const { defaultInput } = await import('@/data/presets')
 

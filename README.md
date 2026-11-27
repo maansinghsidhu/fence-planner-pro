@@ -38,11 +38,19 @@ Around the engine:
 - **Your own price book.** Your prices, your supplier, your labour rate. It
   follows your account, so it works on every device.
 - **Compare projects.** Two to four side by side, with what differs.
-- **Measure from a photo.** A vision model counts the posts and judges the
-  fence; you confirm the numbers before anything is used.
+- **What if.** The cost at other spacings, other heights, with or without
+  labour. Each row is another run of the engine, so it is arithmetic.
+- **A shopping list.** The materials as a CSV, to take to the yard.
+- **Measure from a photo.** The phone counts the posts itself when it can, so
+  the photo stays on the device and the feature is free. When it is not sure,
+  a vision model on the server takes a look. You confirm the numbers either
+  way.
 - **An AI advisor.** Describe the job in plain English and it thinks it through
   with you: what the estimate says, what might change it, and what to ask the
-  customer before you order.
+  customer before you order. Ask it follow-ups and it keeps the context.
+
+None of that needs an account. An account only syncs your projects and your
+price book between devices.
 
 ![Your price book](e2e/screenshots/08-price-book.png)
 
@@ -62,12 +70,21 @@ npm run preview        # serve the build on http://127.0.0.1:4173
 ```bash
 npm run lint           # ESLint, src and e2e
 npm run typecheck      # tsc, app and node projects
-npm test               # 137 unit tests (vitest)
+npm test               # 149 unit tests (vitest)
 npm run e2e            # builds, then the end-to-end tests (playwright)
 ```
 
 The end-to-end suite starts its own preview server, so it always runs against a
-fresh build.
+fresh build. Two of the tests call the real AI against the deployed functions:
+the advisor answers a question, and the photo tool reads a fence. They cost a
+fraction of a cent each. The rest need an account:
+
+```bash
+$env:FIREBASE_ADMIN_KEY_PATH = "path\to\service-account.json"
+$env:E2E_PASSWORD = "the password of the e2e account"
+```
+
+Without those two the account tests skip and the rest still run.
 
 ### The cloud functions
 
@@ -173,6 +190,38 @@ The Vertex AI SDK is not used: it builds its URL from the location and so
 cannot express the global endpoint, and it is past its own removal date. The
 call is made directly with the auth client the Play API used.
 
+## What the AI costs, and what stops it running up a bill
+
+Nobody needs an account to use the AI, so the guards are the only thing
+between the internet and your Vertex AI bill. There are three layers, and
+they are checked **before** the model is called — Google does not charge for a
+request that does not answer with a 200, so every refusal is free.
+
+| | | |
+|---|---|---|
+| **The daily budget** | 2,000 advisor calls and 400 photos a day, across everyone. The hard ceiling. |
+| **The per-address allowance** | 40 advisor calls and 10 photos a day from one address. The address is salted and hashed, so the counters are not a list of visitors' addresses. |
+| **App Check** | Off until there is an App Check key. Turn it on with `AI_ENFORCE_APP_CHECK=1` and a request without a valid token is refused before the function runs. |
+
+The counters live in Firestore and are incremented **in a transaction**, so two
+calls arriving together cannot both slip past the cap. They are in
+`functions/.env`:
+
+```
+AI_DAILY_BUDGET_ADVISOR=2000
+AI_DAILY_BUDGET_PHOTO=400
+AI_PER_ADDRESS_ADVISOR=40
+AI_PER_ADDRESS_PHOTO=10
+AI_ADDRESS_SALT=fence-planner-pro
+```
+
+At the published price for Gemini 3.8 Flash on the global endpoint, that
+budget is about **$5 a day**. The prices double on 1 January 2027, so halve the
+budget then, or raise it if the demand is there.
+
+The photo path is free in the normal case: the phone counts the posts itself
+and the photo never leaves the device. Only an unsure count reaches the model.
+
 ## If you want billing back
 
 The app used to sell a Pro tier through Google Play. It does not any more, and
@@ -219,10 +268,13 @@ src/
   data/          the price book, the presets and the frost depths.
   state/         the calculator's state.
   auth/          Firebase Auth.
-  lib/           projects, the price book, the PDF, the comparison.
-  pages/         calculator, projects, compare, price book, advisor, account, camera.
+  lib/           projects, the price book, the PDF, the comparison, the what-if.
+  lib/ai/        the AI: the interfaces, and the on-device and cloud answers.
+  pages/         calculator, projects, compare, price book, what if, advisor,
+                 account, camera.
   components/    the input panel, the results, the diagrams, the ui kit.
-functions/       the Cloud Functions: the profile, the photo tool, the advisor.
+functions/       the Cloud Functions: the profile, the photo tool, the advisor,
+                 and the budget that keeps the AI inside its limits.
 android/         the Capacitor app.
 e2e/             the Playwright tests and the screenshots.
 ```
@@ -230,15 +282,21 @@ e2e/             the Playwright tests and the screenshots.
 The engine knows nothing about Firebase, which is why it is the part with the
 most tests.
 
+The AI sits behind an interface (`src/lib/ai/types.ts`), so the app does not
+know whether an answer came from the phone or from the cloud. That is what
+lets the on-device measurement stand in for the model, and what would let an
+on-device language model stand in for the advisor later.
+
 ## Known limitations
 
 - **The advisor is a second opinion.** It reads the estimate on screen and
   argues about the job. It is not a quote, it does not know your prices, and it
   costs a model call every time you ask.
+- **The photo tool counts, it does not measure.** The phone finds the posts it
+  can see and says how sure it is; the length still comes from the spacing you
+  confirm. A photo cannot give scale on its own.
 - **Every signed-in account syncs to Firestore.** There is no tier, so the
-  storage and the model calls come out of the project's quota.
+  storage comes out of the project's quota. The model calls are bounded by the
+  budget above.
 - **Prices expire.** The guide is dated. The app says so, and the price book
   is there so you can use your own.
-- **The photo tool needs a real photo of a real fence.** It counts posts and
-  judges the fence; it does not measure, and it asks you to confirm before
-  anything is used.

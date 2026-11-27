@@ -1,42 +1,12 @@
-import { httpsCallable } from 'firebase/functions'
-import { functions } from '@/firebase'
 import type { FenceResult } from '@/engine'
+import type { AdvisorAnswer, AdvisorContext, AdvisorMessage } from './types'
 
 /**
- * The AI advisor, on the client.
+ * The parts of the advisor that are pure arithmetic.
  *
- * The contractor describes a job in their own words and the advisor helps
- * them think it through, against the estimate already on screen.
+ * They sit between the page and whichever implementation is answering, so
+ * the page never has to know.
  */
-
-export interface AdvisorMessage {
-  role: 'user' | 'assistant'
-  text: string
-}
-
-/** The estimate the contractor has on screen when they ask. */
-export interface AdvisorContext {
-  fenceType: string
-  heightFt: number
-  spacingFt: number
-  runFt: number
-  posts: number
-  bags: number
-  costLow: number
-  costHigh: number
-  units: string
-}
-
-export interface AdvisorAnswer {
-  answer: string
-  recommendedFenceType: string
-  recommendedHeightFt: number
-  recommendedSpacingFt: number
-  estimatedRunFt: number
-  warnings: string[]
-  questionsToAsk: string[]
-  confidence: 'low' | 'medium' | 'high'
-}
 
 const FENCE_TYPES = ['wood-privacy', 'wood-picket', 'chain-link', 'vinyl', 'rail']
 
@@ -106,20 +76,4 @@ export function normaliseAnswer(raw: Partial<AdvisorAnswer> | undefined): Adviso
     confidence:
       raw?.confidence === 'high' || raw?.confidence === 'medium' ? raw.confidence : 'low',
   }
-}
-
-const askAdvisorFn = httpsCallable<
-  { question: string; history: AdvisorMessage[]; context: AdvisorContext },
-  AdvisorAnswer
->(functions, 'askAdvisor')
-
-/**
- * Ask the advisor about a job.
- */
-export function askAdvisor(
-  question: string,
-  history: AdvisorMessage[],
-  context: AdvisorContext,
-) {
-  return askAdvisorFn({ question, history: capHistory(history), context })
 }

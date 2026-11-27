@@ -8,8 +8,39 @@ import {
   type AdvisorContext,
   type AdvisorMessage,
 } from './advisor'
+import { claimAiCall } from './usage'
 
 setGlobalOptions({ region: 'us-central1', maxInstances: 10 })
+
+/**
+ * Whether the AI endpoints only answer the app.
+ *
+ * It is off until there is an App Check key to check against. Turn it on
+ * with AI_ENFORCE_APP_CHECK=1 once the key exists: a request without a
+ * valid App Check token is then refused before the function runs, which
+ * costs nothing.
+ */
+const ENFORCE_APP_CHECK = process.env.AI_ENFORCE_APP_CHECK === '1'
+
+/** The largest photo we will look at, in base64 characters. */
+const MAX_IMAGE_CHARS = 2_000_000
+
+/** The largest question we will read. */
+const MAX_QUESTION_CHARS = 2000
+
+/** The largest single turn of the conversation we will read. */
+const MAX_TURN_CHARS = 2000
+
+/** The most turns of the conversation we will follow. */
+const MAX_TURNS = 12
+
+/** The most we will read in one go, in characters. */
+const MAX_PROMPT_CHARS = 40_000
+
+/** The address the call came from. */
+function addressOf(request: { rawRequest?: { ip?: string; socket?: { remoteAddress?: string } } }): string {
+  return request.rawRequest?.ip ?? request.rawRequest?.socket?.remoteAddress ?? 'unknown'
+}
 
 /**
  * Liveness check.
@@ -35,20 +66,29 @@ export const syncProfile = onCall(async (request) => {
 
 /**
  * Analyse a fence photo.
+ *
+ * Anyone can ask. The budget and the per-address allowance are what keep
+ * it affordable.
  */
 export const analyzeFencePhoto = onCall(
-  { timeoutSeconds: 120, memory: '1GiB' },
+  { timeoutSeconds: 120, memory: '1GiB', enforceAppCheck: ENFORCE_APP_CHECK },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', 'Sign in to continue.')
-    }
-
     const imageBase64 = request.data?.imageBase64
     if (typeof imageBase64 !== 'string' || imageBase64.length < 100) {
       throw new HttpsError('invalid-argument', 'A photo is required.')
     }
-    if (imageBase64.length > 8_000_000) {
+    if (imageBase64.length > MAX_IMAGE_CHARS) {
       throw new HttpsError('invalid-argument', 'That photo is too large. Try a smaller one.')
+    }
+
+    const claim = await claimAiCall('photo', addressOf(request))
+    if (!claim.ok) {
+      throw new HttpsError(
+        'resource-exhausted',
+        claim.reason === 'busy'
+          ? 'The photo tool is busy today. Try again tomorrow.'
+          : 'This device has used its photos for today.',
+      )
     }
 
     // Strip a data URL prefix if the client sent one.
@@ -76,17 +116,13 @@ export const analyzeFencePhoto = onCall(
  * function holds no state.
  */
 export const askAdvisor = onCall(
-  { timeoutSeconds: 90, memory: '1GiB' },
+  { timeoutSeconds: 90, memory: '1GiB', enforceAppCheck: ENFORCE_APP_CHECK },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', 'Sign in to continue.')
-    }
-
     const question = request.data?.question
     if (typeof question !== 'string' || question.trim().length < 10) {
       throw new HttpsError('invalid-argument', 'Describe the job in a sentence or two.')
     }
-    if (question.length > 2000) {
+    if (question.length > MAX_QUESTION_CHARS) {
       throw new HttpsError('invalid-argument', 'That description is too long.')
     }
 
@@ -96,14 +132,32 @@ export const askAdvisor = onCall(
     }
 
     const history: AdvisorMessage[] = []
+    let promptChars = 0
     for (const entry of (Array.isArray(rawHistory) ? rawHistory : []) as unknown[]) {
       const item = entry as { role?: unknown; text?: unknown }
       if (item?.role !== 'user' && item?.role !== 'assistant') continue
       if (typeof item?.text !== 'string' || item.text.trim().length === 0) continue
+      if (item.text.length > MAX_TURN_CHARS) {
+        throw new HttpsError('invalid-argument', 'One of the messages is too long.')
+      }
+      promptChars += item.text.length
       history.push({ role: item.role, text: item.text })
     }
-    if (history.length > 20) {
+    if (history.length > MAX_TURNS) {
       throw new HttpsError('invalid-argument', 'That conversation is too long to follow.')
+    }
+    if (promptChars + question.length > MAX_PROMPT_CHARS) {
+      throw new HttpsError('invalid-argument', 'That conversation is too long to follow.')
+    }
+
+    const claim = await claimAiCall('advisor', addressOf(request))
+    if (!claim.ok) {
+      throw new HttpsError(
+        'resource-exhausted',
+        claim.reason === 'busy'
+          ? 'The advisor is busy today. Try again tomorrow.'
+          : 'This device has used its advice for today.',
+      )
     }
 
     const rawContext = (request.data?.context ?? {}) as Partial<AdvisorContext>

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
-import { askAdvisor, buildContext, normaliseAnswer } from '@/lib/advisor'
-import type { AdvisorAnswer } from '@/lib/advisor'
+import { buildContext, cloudAdvisor, normaliseAnswer } from '@/lib/ai'
+import type { AdvisorAnswer } from '@/lib/ai/types'
 import { formatLength, formatMoney, type FenceType } from '@/engine'
 import { Badge, Callout, Card } from '@/components/ui'
 
@@ -21,9 +21,9 @@ interface Turn {
 }
 
 const STARTERS = [
-  'I need to fence the back of the house, about 150 feet, 6 foot privacy fence, and the ground slopes down towards the fence.',
-  'The customer wants a 4 foot picket fence across the front, 80 feet, with a gate. How many posts, and do they need concrete?',
-  'Replacing a chain link fence 120 feet long, 6 feet high, and the soil is sandy.',
+  '150ft of 6ft privacy fence, the ground slopes.',
+  '80ft of 4ft picket with a gate. How many posts?',
+  'Replacing 120ft of chain link, sandy soil.',
 ]
 
 export function AdvisorPage() {
@@ -47,8 +47,12 @@ export function AdvisorPage() {
     setTurns((prev) => [...prev, { role: 'user', text: trimmed }])
 
     try {
-      const res = await askAdvisor(trimmed, history, buildContext(result))
-      const answer = normaliseAnswer(res.data)
+      const raw = await cloudAdvisor.ask({
+        question: trimmed,
+        history,
+        context: buildContext(result),
+      })
+      const answer = normaliseAnswer(raw)
       setTurns((prev) => [...prev, { role: 'assistant', text: answer.answer, answer }])
     } catch (e) {
       setError(
@@ -105,11 +109,9 @@ export function AdvisorPage() {
     <div className="space-y-3">
       <Card title="AI advisor">
         <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-ink-300">
-            Describe the job in your own words. The advisor reads it against the estimate on your
-            screen and helps you think it through. It is not a quote, and nothing changes until you
-            ask for it.
-          </p>
+            <p className="text-sm leading-relaxed text-ink-300">
+              Describe the job. The advisor reads it against the estimate on screen.
+            </p>
 
           <div className="rounded-xl border border-ink-800 bg-ink-850 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">
@@ -257,7 +259,7 @@ export function AdvisorPage() {
               <textarea
                 id="advisor-question"
                 className="field min-h-20"
-                placeholder="150 feet of 6ft privacy fence along the back, the ground slopes, and there is a gate at the far end..."
+                placeholder="150ft of 6ft privacy fence along the back, on a slope."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -272,8 +274,7 @@ export function AdvisorPage() {
           </form>
 
           <p className="text-xs leading-relaxed text-ink-400">
-            The advisor is a second opinion, not a quote. Check anything it says against your own
-            judgement and the site.
+            A second opinion, not a quote. Check it against the site.
           </p>
         </div>
       </Card>

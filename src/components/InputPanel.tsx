@@ -254,12 +254,12 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
             label="Closed perimeter"
             checked={input.layout.closedLoop}
             onChange={(v) => updateLayout({ closedLoop: v })}
-            hint="Every run joins the next, so there are no end posts, only corners."
+            hint="No end posts on a closed run."
           />
 
           <Callout tone="info">
-            A gate opening uses up fence length but not fence material. The two posts either side of
-            it are counted as gate posts and are set 6in deeper than the rest.
+            A gate opening uses fence length, not fence material. The posts either side of it are
+            set 6in deeper.
           </Callout>
         </div>
       </Section>
@@ -337,7 +337,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 label: `${s.name} - ${s.inches}in`,
               })),
             ]}
-            hint={`Posts are set below the frost line plus 6in. Current setting: ${input.frostDepthIn}in.`}
+            hint={`Frost line plus 6in.`}
           />
 
           <div className="flex items-center justify-between gap-3">
@@ -368,7 +368,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
             unit="in"
             min={0}
             max={12}
-            hint="Gravel at the bottom of the hole lets water drain. It is separate from the frost line buffer."
+            hint="Lets water drain."
           />
         </div>
       </Section>
@@ -402,7 +402,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
               value: String(b.lb),
               label: `${b.lb}lb - ${b.yieldFt3} ft3 per bag`,
             }))}
-            hint="Yields are from the Quikrete data sheet. The 50lb bag is fast-setting, not a standard mix."
+            hint="50lb is fast-setting."
           />
         </div>
       </Section>

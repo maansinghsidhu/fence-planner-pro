@@ -63,10 +63,9 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
         }
       >
         <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-ink-300">
-            Pick two or more. The job on the calculator screen is the first one on the list, so you
-            can set what you are quoting now against what you quoted last week.
-          </p>
+            <p className="text-sm leading-relaxed text-ink-300">
+              Pick two or more. 'On screen' is the job you are quoting now.
+            </p>
 
           <ul className="space-y-2">
             {candidates.map((candidate) => {
@@ -108,7 +107,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
 
           {selected.length < 2 && (
             <Callout tone="info">
-              Pick at least two to compare. There is nothing to set side by side with one project.
+              Pick at least two.
             </Callout>
           )}
         </div>
@@ -189,8 +188,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
         <Card title={`${diagramProject.name} - post layout`}>
           <LayoutDiagram result={diagramProject.result} height={200} />
           <p className="mt-2 text-xs leading-relaxed text-ink-400">
-            The posts as they fall along the run, with the gate openings and the end and corner
-            posts marked.
+            The posts along the run.
           </p>
         </Card>
       )}
@@ -199,7 +197,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
         <Card title="What differs">
           {comparison.differences.length === 0 ? (
             <Callout tone="info">
-              These projects are worked out the same way, so only the length and the name differ.
+              Nothing differs but the length.
             </Callout>
           ) : (
             <ul className="space-y-1.5">
