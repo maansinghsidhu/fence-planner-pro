@@ -48,6 +48,9 @@ Around the engine:
 - **An AI advisor.** Describe the job in plain English and it thinks it through
   with you: what the estimate says, what might change it, and what to ask the
   customer before you order. Ask it follow-ups and it keeps the context.
+- **It works with no signal.** The app is cached, so it opens in a yard with
+  no bars and the estimate still calculates. Everything above except the two
+  AI features works offline.
 
 None of that needs an account. An account only syncs your projects and your
 price book between devices.
