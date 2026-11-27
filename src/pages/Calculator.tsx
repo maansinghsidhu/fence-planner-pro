@@ -3,7 +3,6 @@ import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { formatLength, formatMoney } from '@/engine'
 import { Callout, Card } from '@/components/ui'
-import { shareQuote } from '@/lib/pdf'
 import { downloadCsv, shoppingListCsv } from '@/lib/csv'
 import { useProjects } from '@/lib/useProjects'
 import {
@@ -12,6 +11,9 @@ import {
   saveLocalProject,
   type SavedProject,
 } from '@/lib/projects'
+
+/** The newest projects are the ones being worked on, so only those are listed. */
+const MAX_SHOWN_PROJECTS = 50
 
 export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif') => void }) {
   const { input, result } = useCalc()
@@ -72,6 +74,9 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
   const handleShare = async () => {
     setShareState('idle')
     try {
+      // The PDF library is a third of the app's code and most visits never
+      // make a quote, so it is fetched when it is needed.
+      const { shareQuote } = await import('@/lib/pdf')
       const outcome = await shareQuote(result, {
         projectName: projectName.trim() || 'Fence estimate',
       })
@@ -177,6 +182,10 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
   const { update } = useCalc()
   const { projects, syncState, syncsToCloud, load, remove } = useProjects()
 
+  // A long list is a page nobody can scroll. The newest are the ones being
+  // worked on, so that is what is shown.
+  const shown = projects.slice(0, MAX_SHOWN_PROJECTS)
+
   return (
     <div className="space-y-3">
       <Card title="Saved projects">
@@ -198,7 +207,7 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
           </Callout>
         ) : (
           <ul className="space-y-2">
-            {projects.map((p) => (
+            {shown.map((p) => (
               <li
                 key={p.id}
                 className="flex items-start justify-between gap-3 rounded-xl border border-ink-800 bg-ink-850 p-3"
@@ -233,6 +242,12 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
               </li>
             ))}
           </ul>
+        )}
+
+        {projects.length > shown.length && (
+          <p className="mt-2 text-xs text-ink-400">
+            Showing the {shown.length} most recent of {projects.length}.
+          </p>
         )}
 
         {syncsToCloud && (

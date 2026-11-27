@@ -242,7 +242,7 @@ export function AdvisorPage() {
           {error && <Callout tone="error">{error}</Callout>}
 
           {busy && (
-            <p className="text-xs text-ink-400">Thinking about it...</p>
+            <p className="text-xs text-ink-400">Thinking it through...</p>
           )}
 
           <form
@@ -269,7 +269,7 @@ export function AdvisorPage() {
               className="btn btn-primary w-full"
               disabled={busy || text.trim().length < 10}
             >
-              {busy ? 'Thinking...' : 'Ask the advisor'}
+              {busy ? 'Thinking it through...' : 'Ask the advisor'}
             </button>
           </form>
 

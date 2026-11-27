@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { fromCanonicalFt, toCanonicalFt, type UnitSystem } from '@/engine'
 
 export function Card({
@@ -70,11 +70,16 @@ export function NumberField({
   disabled?: boolean
   id?: string
 }) {
+  // A label that points at nothing is a field with no name, so one is
+  // always made.
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+
   return (
-    <Labeled label={label} hint={hint} htmlFor={id}>
+    <Labeled label={label} hint={hint} htmlFor={inputId}>
       <div className="relative">
         <input
-          id={id}
+          id={inputId}
           type="number"
           inputMode="decimal"
           className={`field ${unit ? 'pr-12' : ''}`}
@@ -257,13 +262,13 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
+        className={`relative mt-0.5 h-8 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
           checked ? 'bg-timber-500' : 'bg-ink-700'
         }`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-5.5' : 'translate-x-0.5'
+          className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white transition-transform ${
+            checked ? 'translate-x-3' : 'translate-x-0'
           }`}
         />
       </button>

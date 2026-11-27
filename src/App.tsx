@@ -104,7 +104,7 @@ export default function App() {
                   onClick={() => setUnits(u)}
                   aria-pressed={input.units === u}
                   data-testid={u === 'imperial' ? 'unit-imperial' : 'unit-metric'}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                  className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
                     input.units === u
                       ? 'bg-ink-700 text-ink-100'
                       : 'text-ink-400 hover:text-ink-200'
@@ -147,9 +147,6 @@ export default function App() {
             <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
               <div className="space-y-3">
                 <InputPanel onNavigate={(r) => navigate(r as Route)} />
-                <CalculatorPage
-                  onNavigate={(r) => navigate(r as Route)}
-                />
               </div>
               <div className="space-y-3">
                 {/* mobile results toggle */}
@@ -164,6 +161,7 @@ export default function App() {
                 <div className={showResults ? 'block' : 'hidden lg:block'}>
                   <Results result={result} />
                 </div>
+                <CalculatorPage onNavigate={(r) => navigate(r as Route)} />
               </div>
             </div>
           </>
@@ -204,7 +202,8 @@ export default function App() {
         </div>
       </nav>
 
-      {/* current page title for screen readers */}
+      {/* The name of the app, and the screen, for screen readers. */}
+      <h1 className="sr-only">Fence Planner Pro</h1>
       <span className="sr-only">{PAGE_TITLES[route]}</span>
     </div>
   )

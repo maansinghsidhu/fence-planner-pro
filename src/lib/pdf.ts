@@ -153,6 +153,8 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   const body: string[][] = []
   for (const m of result.materialLines) {
     if (m.informational) continue
+    // A line with nothing in it looks like a mistake on a customer's copy.
+    if (m.qty <= 0) continue
     body.push([m.label, `${m.qty.toLocaleString('en-US')} ${m.unit}`, m.note ?? ''])
   }
 
@@ -170,12 +172,14 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 22
 
   // ---- cost ----
-  const costRows: string[][] = result.cost.lines.map((l) => [
-    l.label,
-    `${l.qty.toLocaleString('en-US')} ${l.unit}`,
-    `${formatMoney(l.unitLow)} - ${formatMoney(l.unitHigh)}`,
-    `${formatMoney(l.totalLow)} - ${formatMoney(l.totalHigh)}`,
-  ])
+  const costRows: string[][] = result.cost.lines
+    .filter((l) => l.qty > 0)
+    .map((l) => [
+      l.label,
+      `${l.qty.toLocaleString('en-US')} ${l.unit}`,
+      `${formatMoney(l.unitLow)} - ${formatMoney(l.unitHigh)}`,
+      `${formatMoney(l.totalLow)} - ${formatMoney(l.totalHigh)}`,
+    ])
 
   autoTable(doc, {
     startY: y,
@@ -237,7 +241,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
     doc.setFontSize(7)
     doc.setTextColor(...MUTED)
     doc.text(
-      'A budgeting guide, not a quote. Check your supplier for current prices. Fence Planner Pro.',
+      'Prices are a budgeting guide, not a quote. Check your supplier for current prices. Fence Planner Pro.',
       margin,
       ph - 34,
     )

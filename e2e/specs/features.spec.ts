@@ -54,12 +54,13 @@ test.describe('the projects', () => {
 
     // A length of its own, so we can tell it was loaded back.
     await page.locator('#run-length-0').fill('123')
-    await page.getByLabel('Project name').fill('Test run')
+    const name = `Test run ${Date.now()}`
+    await page.getByLabel('Project name').fill(name)
     await page.getByRole('button', { name: /Save to this device/ }).click()
     await expect(page.getByText('Saved on this device.')).toBeVisible()
 
     await page.goto('/#/projects')
-    await expect(page.getByText('Test run')).toBeVisible()
+    await expect(page.getByText(name)).toBeVisible()
 
     // Loading it brings the estimate back.
     await page.getByRole('button', { name: 'Load' }).first().click()
@@ -68,8 +69,11 @@ test.describe('the projects', () => {
 
     // And it can be deleted.
     await page.goto('/#/projects')
-    await page.getByRole('button', { name: 'Delete' }).first().click()
-    await expect(page.getByText('Test run')).toHaveCount(0)
+    await page
+      .locator('li', { hasText: name })
+      .getByRole('button', { name: 'Delete' })
+      .click()
+    await expect(page.getByText(name)).toHaveCount(0)
   })
 
   test('saves a project to the cloud', async ({ page }) => {
@@ -86,7 +90,7 @@ test.describe('the projects', () => {
     await page.reload()
     await expect(page.getByText(name)).toBeVisible()
 
-    await page.getByRole('button', { name: 'Delete' }).first().click()
+    await page.locator('li', { hasText: name }).getByRole('button', { name: 'Delete' }).click()
   })
 
   test('updates a project rather than copying it', async ({ page }) => {
@@ -101,7 +105,7 @@ test.describe('the projects', () => {
     await page.goto('/#/projects')
     await expect(page.getByText(name)).toHaveCount(1)
 
-    await page.getByRole('button', { name: 'Delete' }).first().click()
+    await page.locator('li', { hasText: name }).getByRole('button', { name: 'Delete' }).click()
   })
 })
 

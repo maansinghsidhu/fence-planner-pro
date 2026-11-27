@@ -5,22 +5,51 @@
  *   app shell  - the built app, precached on install, served cache first
  *   runtime   - anything else same-origin, cached on use
  *
- * Firebase Hosting serves its own index.html, so navigations fall back to
- * the cached shell rather than the network when the user is offline.
+ * A contractor is often standing in a yard with no signal, so the app opens
+ * from the cache straight away and refreshes itself in the background. The
+ * built files have hashed names that change with every build, so they are
+ * found in the html rather than listed here.
  */
-const VERSION = 'fpp-v1'
+const VERSION = 'fpp-v2'
 const SHELL = `${VERSION}-shell`
 const RUNTIME = `${VERSION}-runtime`
 
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg']
 
+/** The built files, found in the html. */
+async function assetUrls() {
+  const res = await fetch('/index.html', { cache: 'no-cache' })
+  const html = await res.text()
+  const urls = new Set()
+  for (const m of html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg|png|webp|woff2?))"/g)) {
+    urls.add(m[1])
+  }
+  return [...urls]
+}
+
+/** Cache each url on its own, so one missing file does not lose the rest. */
+async function cacheAll(cache, urls) {
+  for (const url of urls) {
+    try {
+      await cache.add(url)
+    } catch {
+      // A file that will not cache is not worth failing the install over.
+    }
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(SHELL)
+      await cacheAll(cache, PRECACHE)
+      try {
+        await cacheAll(cache, await assetUrls())
+      } catch {
+        // The html could not be read. The shell is still worth having.
+      }
+      await self.skipWaiting()
+    })(),
   )
 })
 
@@ -46,14 +75,29 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.includes('googleapis.com')) return
 
   if (req.mode === 'navigate') {
+    // The app opens from the cache and updates behind itself, so a page
+    // with no signal opens at once instead of waiting for the network to
+    // time out.
+    const refresh = fetch(req)
+      .then(async (res) => {
+        if (res.ok) {
+          const cache = await caches.open(SHELL)
+          await cache.put('/index.html', res.clone())
+        }
+        return res
+      })
+      .catch(() => null)
+    event.waitUntil(refresh)
+
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone()
-          caches.open(RUNTIME).then((c) => c.put('/index.html', copy))
-          return res
-        })
-        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/'))),
+      (async () => {
+        const cache = await caches.open(SHELL)
+        const cached = (await cache.match('/index.html')) ?? (await cache.match('/'))
+        if (cached) return cached
+        const fresh = await refresh
+        // Nothing cached and no network: let the browser say so.
+        return fresh ?? Response.error()
+      })(),
     )
     return
   }
@@ -61,7 +105,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then(
       (hit) =>
-        hit ||
+        hit ??
         fetch(req)
           .then((res) => {
             if (res.ok && res.type === 'basic') {
@@ -70,7 +114,7 @@ self.addEventListener('fetch', (event) => {
             }
             return res
           })
-          .catch(() => hit),
+          .catch(() => Response.error()),
     ),
   )
 })
