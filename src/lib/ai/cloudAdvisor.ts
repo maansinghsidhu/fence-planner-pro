@@ -13,7 +13,7 @@ import type { Advisor, AdvisorAnswer } from './types'
 const askAdvisorFn = httpsCallable<
   { question: string; history: { role: 'user' | 'assistant'; text: string }[]; context: unknown },
   AdvisorAnswer
->(functions, 'askAdvisor')
+>(functions, 'fenceAskAdvisor')
 
 export const cloudAdvisor: Advisor = {
   async ask({ question, history, context }) {

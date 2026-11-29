@@ -20,7 +20,7 @@ interface AiReading {
 
 const analyseFn = httpsCallable<{ imageBase64: string }, AiReading>(
   functions,
-  'analyzeFencePhoto',
+  'fenceAnalyzeFencePhoto',
 )
 
 export const cloudPhoto: PhotoMeasurer = {

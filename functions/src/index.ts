@@ -45,7 +45,7 @@ function addressOf(request: { rawRequest?: { ip?: string; socket?: { remoteAddre
 /**
  * Liveness check.
  */
-export const health = onCall(async () => {
+export const fenceHealth = onCall(async () => {
   return {
     ok: true,
     project: PROJECT_ID,
@@ -56,7 +56,7 @@ export const health = onCall(async () => {
 /**
  * Create or refresh the caller's profile document.
  */
-export const syncProfile = onCall(async (request) => {
+export const fenceSyncProfile = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to continue.')
   }
@@ -70,7 +70,7 @@ export const syncProfile = onCall(async (request) => {
  * Anyone can ask. The budget and the per-address allowance are what keep
  * it affordable.
  */
-export const analyzeFencePhoto = onCall(
+export const fenceAnalyzeFencePhoto = onCall(
   { timeoutSeconds: 120, memory: '1GiB', enforceAppCheck: ENFORCE_APP_CHECK },
   async (request) => {
     const imageBase64 = request.data?.imageBase64
@@ -115,7 +115,7 @@ export const analyzeFencePhoto = onCall(
  * them think it through. The conversation is carried by the caller, so the
  * function holds no state.
  */
-export const askAdvisor = onCall(
+export const fenceAskAdvisor = onCall(
   { timeoutSeconds: 90, memory: '1GiB', enforceAppCheck: ENFORCE_APP_CHECK },
   async (request) => {
     const question = request.data?.question

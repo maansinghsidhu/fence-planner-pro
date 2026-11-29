@@ -14,7 +14,7 @@ export interface SyncProfileResult {
 
 const syncProfileFn = httpsCallable<Record<string, never>, SyncProfileResult>(
   functions,
-  'syncProfile',
+  'fenceSyncProfile',
 )
 
 /**
