@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "fence-planner",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "cleanUrls": true,
@@ -24,13 +25,14 @@
     ]
   },
   "firestore": {
+    "database": "fence",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
   "functions": [
     {
       "source": "functions",
-      "codebase": "default",
+      "codebase": "fence",
       "runtime": "nodejs22",
       "ignore": ["node_modules", ".git", "*.log"],
       "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
