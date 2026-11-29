@@ -1,0 +1,40 @@
+[
+  {
+    "name": "01-the-estimate",
+    "route": "calculator",
+    "wait": 1200,
+    "steps": [
+      { "click": "toggle-results", "after": 600 },
+      { "waitFor": "stat-posts" }
+    ]
+  },
+  {
+    "name": "02-the-post-holes",
+    "route": "calculator",
+    "wait": 1200,
+    "steps": [
+      { "click": "preset-chain-link", "after": 600 },
+      { "click": "toggle-results", "after": 600 },
+      { "waitFor": "hole-diagram" }
+    ]
+  },
+  {
+    "name": "03-the-materials",
+    "route": "calculator",
+    "wait": 1200,
+    "steps": [
+      { "click": "preset-vinyl", "after": 600 },
+      { "waitFor": "material-list" }
+    ]
+  },
+  {
+    "name": "04-your-price-book",
+    "route": "prices",
+    "wait": 1200
+  },
+  {
+    "name": "05-the-advisor",
+    "route": "advisor",
+    "wait": 1200
+  }
+]
