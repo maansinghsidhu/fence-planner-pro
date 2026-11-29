@@ -22,6 +22,8 @@ android/keystore.properties
 *.keystore
 *.jks
 service-account*.json
+# The Firebase config is generated per project and carries a live API key
+android/app/google-services.json
 
 # Environment files. The example templates are safe to commit.
 *.env
