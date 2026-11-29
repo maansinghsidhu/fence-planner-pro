@@ -8,7 +8,7 @@ Everything is free. There is no subscription, no purchase and no account
 required to do the estimating — an account only syncs your projects and your
 price book between devices.
 
-- Web app: https://app1-9a6c0.web.app
+- Web app: https://fence-planner.web.app
 - Android: package `app.fenceplanner.pro`
 
 ![The calculator](e2e/screenshots/01-calculator-desktop.png)
@@ -152,18 +152,28 @@ Two things to know:
 
 ## Firebase
 
-Project `app1-9a6c0` (number `333602958668`).
+Project `maani-apps` (number `873321321204`). It is shared with Tile Planner
+Pro and Footprint, and this app has its own resources inside it.
 
 | | |
 |---|---|
-| Web app | `1:333602958668:web:7ce1349426250f5037b3e9` |
-| Web API key | `AIzaSyD4RapIPVd1ZpXVpQpMQ60hpeSmbMI_eKw` |
-| Android API key | `AIzaSyCoLZIqj1qYJrCvg5LR8BGys1qcGbm21zE` |
+| Hosting site | `fence-planner` — https://fence-planner.web.app |
+| Firestore database | `fence` |
+| Auth tenant | `fence-planner-py4om` |
+| Functions codebase | `fence` |
+| Web app | `1:873321321204:web:20591f117454f6e721c4a1` |
+| Web API key | `AIzaSyDj-8Hw2H4HGe4IiLVLCMI60_Jmp-001kE` |
+| Android app | `1:873321321204:android:0bca536b7c33f26021c4a1` |
 | Upload key SHA-1 | `1C:98:4D:FE:DE:E6:F0:E4:12:8F:08:F6:31:FC:5B:A6:E0:50:53:F4` |
 
-The web API key is restricted to the Firebase APIs the app calls. It is bound
-to the web app, so **a server-side script that calls Firebase Auth with it
-needs the `x-firebase-gmpid` header** or it is told "API key not valid".
+The web API key is restricted to the Firebase APIs the app calls, and to the
+origins the app is served from. It is bound to the web app, so **a
+server-side script that calls Firebase Auth with it needs the
+`x-firebase-gmpid` header** or it is told "API key not valid".
+
+The tenant is what gives this app its own accounts. A user made in Tile
+Planner Pro is not a user here, and the rules refuse a token from another
+tenant even if it somehow reached this database.
 
 The Android app also needs the **Play App Signing SHA-1**, which only exists
 once the app is in the Play Console. See below.
@@ -245,7 +255,7 @@ took it out, and then the Play Console work is:
    A draft product cannot be bought and `queryProductDetails` returns nothing
    for it.
 5. **Invite the service account** — Play Console → Users and permissions →
-   Invite users — `firebase-adminsdk-fbsvc@app1-9a6c0.iam.gserviceaccount.com`
+   Invite users — `firebase-adminsdk-fbsvc@maani-apps.iam.gserviceaccount.com`
    with **View financial data** and **Manage orders and subscriptions**.
 6. **Test a purchase.** The Play Console has no dummy cards, so it is done
    with the app on internal testing, the product published, and the buying
