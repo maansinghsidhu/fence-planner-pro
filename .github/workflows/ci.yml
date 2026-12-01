@@ -46,8 +46,6 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-root-directory: android
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
@@ -88,8 +86,6 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-root-directory: android
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
@@ -120,6 +116,12 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc
 
+      - name: Install Maestro CLI
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
       - name: Run KVM Android Emulator & Maestro Flows
         id: maestro
         uses: reactivecircus/android-emulator-runner@v2
@@ -131,35 +133,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set -euo pipefail
-            mkdir -p maestro-artifacts
-
-            echo "Installing Maestro CLI..."
-            curl -Ls "https://get.maestro.mobile.dev" | bash
-            export PATH="$HOME/.maestro/bin:$PATH"
-            maestro --version
-
-            APK=$(find android/app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
-            echo "Installing $APK..."
-            adb install -r "$APK"
-
-            adb shell screenrecord --time-limit 180 /sdcard/maestro-run.mp4 &
-            REC_PID=$!
-
-            MAESTRO_EXIT=0
-            maestro test android/.maestro/ \
-              --format junit \
-              --output maestro-artifacts/maestro-report.xml \
-              --debug-output maestro-artifacts/debug || MAESTRO_EXIT=$?
-
-            adb exec-out screencap -p > maestro-artifacts/final-screen.png || true
-            adb shell pkill -2 screenrecord || true
-            wait "$REC_PID" || true
-            sleep 2
-            adb pull /sdcard/maestro-run.mp4 maestro-artifacts/maestro-run.mp4 || true
-
-            exit $MAESTRO_EXIT
+          script: bash tools/run-maestro-ci.sh
 
       - name: Upload Maestro Screenshots, Videos & Release APKs
         if: always()
@@ -214,8 +188,6 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-root-directory: android
       - run: chmod +x android/gradlew
       - name: Build FOSS Release APK
         working-directory: android
