@@ -4,4 +4,10 @@
     <string name="title_activity_main">Fence Planner</string>
     <string name="package_name">app.fenceplanner.pro</string>
     <string name="custom_url_scheme">app.fenceplanner.pro</string>
+    <string name="shortcut_new_estimate">New estimate</string>
+    <string name="shortcut_new_estimate_long">Start a fence estimate</string>
+    <string name="shortcut_saved_projects">Projects</string>
+    <string name="shortcut_saved_projects_long">Open saved fence projects</string>
+    <string name="shortcut_measure_photo">Measure photo</string>
+    <string name="shortcut_measure_photo_long">Count fence posts from a photo</string>
 </resources>

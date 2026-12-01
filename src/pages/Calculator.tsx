@@ -19,10 +19,10 @@ const MAX_SHOWN_PROJECTS = 50
 export function CalculatorPage({
   onNavigate,
 }: {
-  onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif') => void
+  onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif' | 'login' | 'subscription') => void
 }) {
   const { input, result } = useCalc()
-  const { user } = useAuth()
+  const { user, flavor } = useAuth()
   const { entitlements } = useEntitlements()
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
@@ -178,14 +178,28 @@ export function CalculatorPage({
             </Callout>
           )}
 
-          {!user && (
-            <Callout tone="info" title="Sign in to sync">
-              Sign in to sync across devices.
+          {flavor === 'play' && !user && (
+            <Callout tone="info" title="Optional cloud backup">
+              <p>Everything here works offline. Sign in if you want to sync quotes across devices.</p>
+              <button
+                type="button"
+                className="mt-1.5 text-xs font-semibold text-timber-400 underline"
+                onClick={() => onNavigate('login')}
+              >
+                Sign in or create account
+              </button>
             </Callout>
           )}
-          {user && !entitlements.sync && (
-            <Callout tone="info" title="Device only (Free preview)">
-              Cloud project sync is paused in Free preview. Projects remain saved on this device.
+          {flavor === 'play' && user && !entitlements.sync && (
+            <Callout tone="info" title="Saved on this device">
+              <p>Cloud project sync is included on the Pro plan. Local projects remain safe on this device.</p>
+              <button
+                type="button"
+                className="mt-1.5 text-xs font-semibold text-timber-400 underline"
+                onClick={() => onNavigate('subscription')}
+              >
+                View plan options
+              </button>
             </Callout>
           )}
         </div>

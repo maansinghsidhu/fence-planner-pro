@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { useEntitlements } from '@/state/EntitlementContext'
 import { buildContext, cloudAdvisor, normaliseAnswer } from '@/lib/ai'
@@ -27,9 +28,11 @@ const STARTERS = [
   'Replacing 120ft of chain link, sandy soil.',
 ]
 
-export function AdvisorPage() {
+export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 'account') => void }) {
+  const { flavor } = useAuth()
   const { input, result, applyPreset, update, updateLayout } = useCalc()
   const { entitlements, setTier } = useEntitlements()
+  const canUseAdvisor = flavor === 'play' && entitlements.cloudAI
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,7 +42,7 @@ export function AdvisorPage() {
 
   const send = async (question: string) => {
     const trimmed = question.trim()
-    if (!trimmed || busy || !entitlements.cloudAI) return
+    if (!trimmed || busy || !canUseAdvisor) return
 
     setBusy(true)
     setError(null)
@@ -128,21 +131,39 @@ export function AdvisorPage() {
             </p>
           </div>
 
-          {!entitlements.cloudAI && (
-            <Callout tone="warn" title="Cloud AI paused in Free preview">
+          {flavor === 'foss' ? (
+            <Callout tone="info" title="Unavailable in offline FOSS edition">
+              <p>
+                The AI advisor requires a cloud AI connection, which is excluded from the 100%
+                offline FOSS build. All local estimating, hole schedules, PDF quotes, What-If tables,
+                and Compare tools work offline.
+              </p>
+            </Callout>
+          ) : !entitlements.cloudAI && (
+            <Callout tone="warn" title="AI Advisor is a Pro feature">
               <p>
                 The on-device calculator, hole schedule, PDF quotes, What-If tables, and local
-                post counter all stay unlocked. Switch back to Pro preview to test the Cloud AI
-                advisor.
+                post counter all stay unlocked on Free.
               </p>
-              <button
-                type="button"
-                className="btn btn-primary mt-2"
-                data-testid="switch-pro-preview"
-                onClick={() => setTier('pro')}
-              >
-                Switch to Pro preview
-              </button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  data-testid="switch-pro-preview"
+                  onClick={() => setTier('pro')}
+                >
+                  Try Pro features
+                </button>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => onNavigate('subscription')}
+                  >
+                    View plans
+                  </button>
+                )}
+              </div>
             </Callout>
           )}
 
@@ -153,7 +174,7 @@ export function AdvisorPage() {
                 <button
                   key={starter}
                   type="button"
-                  disabled={!entitlements.cloudAI || busy}
+                  disabled={!canUseAdvisor || busy}
                   className="block w-full rounded-xl border border-ink-800 bg-ink-850 px-3 py-2 text-left text-xs leading-relaxed text-ink-300 hover:border-ink-700 disabled:opacity-45"
                   onClick={() => void send(starter)}
                 >
@@ -280,7 +301,7 @@ export function AdvisorPage() {
               <textarea
                 id="advisor-question"
                 className="field min-h-20"
-                disabled={!entitlements.cloudAI || busy}
+                disabled={!canUseAdvisor || busy}
                 placeholder="150ft of 6ft privacy fence along the back, on a slope."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -289,7 +310,7 @@ export function AdvisorPage() {
             <button
               type="submit"
               className="btn btn-primary w-full"
-              disabled={!entitlements.cloudAI || busy || text.trim().length < 10}
+              disabled={!canUseAdvisor || busy || text.trim().length < 10}
             >
               {busy ? 'Thinking it through...' : 'Ask the advisor'}
             </button>

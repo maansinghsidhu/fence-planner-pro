@@ -8,6 +8,9 @@ export type Route =
   | 'whatif'
   | 'advisor'
   | 'account'
+  | 'settings'
+  | 'login'
+  | 'subscription'
   | 'camera'
 
 const ROUTES: Route[] = [
@@ -18,6 +21,9 @@ const ROUTES: Route[] = [
   'whatif',
   'advisor',
   'account',
+  'settings',
+  'login',
+  'subscription',
   'camera',
 ]
 

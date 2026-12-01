@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The merge logic does not touch Firestore, so the Firebase SDK is stubbed
+// The merge logic does not touch Firestore, so the Firebase backend is stubbed
 // out rather than pulled into the test.
-vi.mock('@/firebase', () => ({ db: {} }))
+vi.mock('@/play/firebase', () => ({
+  FIREBASE_PROJECT_ID: 'maani-apps',
+  FIREBASE_TENANT_ID: 'fence-planner-py4om',
+  FIRESTORE_DATABASE_ID: 'fence',
+  isFirebaseConfigured: false,
+  app: null,
+  auth: null,
+  db: null,
+  functions: null,
+}))
 
 const {
   isValidOverride,

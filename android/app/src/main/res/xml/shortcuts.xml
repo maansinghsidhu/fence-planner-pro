@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_estimate"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_estimate"
+        android:shortcutLongLabel="@string/shortcut_new_estimate_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="app.fenceplanner.pro"
+            android:targetClass="app.fenceplanner.pro.MainActivity">
+            <extra android:name="fpp_route" android:value="calculator" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="saved_projects"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_saved_projects"
+        android:shortcutLongLabel="@string/shortcut_saved_projects_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="app.fenceplanner.pro"
+            android:targetClass="app.fenceplanner.pro.MainActivity">
+            <extra android:name="fpp_route" android:value="projects" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="measure_photo"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_measure_photo"
+        android:shortcutLongLabel="@string/shortcut_measure_photo_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="app.fenceplanner.pro"
+            android:targetClass="app.fenceplanner.pro.MainActivity">
+            <extra android:name="fpp_route" android:value="camera" />
+        </intent>
+    </shortcut>
+</shortcuts>
