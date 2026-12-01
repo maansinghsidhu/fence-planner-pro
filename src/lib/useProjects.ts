@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
+import { useEntitlements } from '@/state/EntitlementContext'
 import {
   deleteCloudProject,
   deleteLocalProject,
@@ -21,11 +22,12 @@ export type SyncState = 'idle' | 'syncing' | 'error'
 
 export function useProjects() {
   const { user } = useAuth()
+  const { entitlements } = useEntitlements()
+  const syncsToCloud = user !== null && entitlements.sync
   const [projects, setProjects] = useState<SavedProject[]>(() => listLocalProjects())
   const [syncState, setSyncState] = useState<SyncState>(() =>
-    user ? 'syncing' : 'idle',
+    syncsToCloud ? 'syncing' : 'idle',
   )
-  const syncsToCloud = user !== null
 
   const load = useCallback(async () => {
     if (!syncsToCloud || !user) {

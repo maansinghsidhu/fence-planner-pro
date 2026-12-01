@@ -9,7 +9,9 @@ import {
   type ConcreteMethod,
   type Exposure,
   type FenceInput,
+  type GateInput,
   type RailType,
+  type SegmentInput,
 } from '@/engine'
 import { FENCE_PRESETS } from '@/data/presets'
 import { US_FROST_DEPTHS } from '@/data/frost'
@@ -69,6 +71,8 @@ function Section({
   )
 }
 
+let idSeq = 0
+
 export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }) {
   const { input, update, updateLayout, applyPreset, includeLabor, setIncludeLabor } = useCalc()
   const units = input.units
@@ -83,16 +87,22 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
   })
   const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }))
 
-  const run = input.layout.segments[0]
-  const gates = run?.gates ?? []
-
-  const updateRun = (index: number, patch: Partial<{ lengthFt: number; gates: typeof gates }>) => {
+  const updateRun = (
+    index: number,
+    patch: Partial<Pick<SegmentInput, 'lengthFt' | 'gates'>>,
+  ) => {
     const segments = input.layout.segments.map((s, i) => (i === index ? { ...s, ...patch } : s))
     updateLayout({ segments })
   }
 
-  const updateGate = (gateIndex: number, patch: { widthFt?: number; offsetFt?: number }) => {
-    const nextGates = gates.map((g, i) =>
+  const updateGate = (
+    runIndex: number,
+    gateIndex: number,
+    patch: Partial<Pick<GateInput, 'widthFt' | 'offsetFt'>>,
+  ) => {
+    const seg = input.layout.segments[runIndex]
+    if (!seg) return
+    const nextGates = seg.gates.map((g, i) =>
       i === gateIndex
         ? {
             ...g,
@@ -101,28 +111,36 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
           }
         : g,
     )
-    updateRun(0, { gates: nextGates })
+    updateRun(runIndex, { gates: nextGates })
   }
 
-  const addGate = () => {
-    const used = gates.reduce((s, g) => s + g.widthFt, 0)
-    const remaining = Math.max(0, (run?.lengthFt ?? 0) - used)
+  const addGate = (runIndex: number) => {
+    const seg = input.layout.segments[runIndex]
+    if (!seg) return
+    const used = seg.gates.reduce((s, g) => s + g.widthFt, 0)
+    const remaining = Math.max(0, seg.lengthFt - used)
     const width = Math.min(4, remaining)
-    updateRun(0, {
+    idSeq += 1
+    updateRun(runIndex, {
       gates: [
-        ...gates,
-        { id: `gate-${Date.now()}`, widthFt: width, offsetFt: 0 },
+        ...seg.gates,
+        { id: `gate-${Date.now()}-${idSeq}`, widthFt: width, offsetFt: 0 },
       ],
     })
   }
 
-  const removeGate = (i: number) => updateRun(0, { gates: gates.filter((_, j) => j !== i) })
+  const removeGate = (runIndex: number, gateIndex: number) => {
+    const seg = input.layout.segments[runIndex]
+    if (!seg) return
+    updateRun(runIndex, { gates: seg.gates.filter((_, j) => j !== gateIndex) })
+  }
 
   const addRun = () => {
+    idSeq += 1
     updateLayout({
       segments: [
         ...input.layout.segments,
-        { id: `run-${Date.now()}`, lengthFt: 50, gates: [] },
+        { id: `run-${Date.now()}-${idSeq}`, lengthFt: 50, gates: [] },
       ],
     })
   }
@@ -208,7 +226,8 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                     <span className="text-xs font-semibold text-ink-300">Gate {gi + 1}</span>
                     <button
                       type="button"
-                      onClick={() => removeGate(gi)}
+                      onClick={() => removeGate(i, gi)}
+                      data-testid={`remove-gate-${i}-${gi}`}
                       className="text-xs font-medium text-alert-400 hover:underline"
                     >
                       Remove
@@ -216,33 +235,33 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <LengthField
+                      id={`gate-width-${i}-${gi}`}
                       label="Opening"
                       canonicalFt={g.widthFt}
                       units={units}
-                      onChange={(ft) => updateGate(gi, { widthFt: ft })}
+                      onChange={(ft) => updateGate(i, gi, { widthFt: ft })}
                       min={0}
                     />
                     <LengthField
+                      id={`gate-offset-${i}-${gi}`}
                       label="Position"
                       canonicalFt={g.offsetFt}
                       units={units}
-                      onChange={(ft) => updateGate(gi, { offsetFt: ft })}
+                      onChange={(ft) => updateGate(i, gi, { offsetFt: ft })}
                       min={0}
                     />
                   </div>
                 </div>
               ))}
 
-              {i === 0 && (
-                <button
-                  type="button"
-                  onClick={addGate}
-                  data-testid="add-gate"
-                  className="btn btn-ghost w-full"
-                >
-                  + Add gate opening
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => addGate(i)}
+                data-testid={i === 0 ? 'add-gate' : `add-gate-${i}`}
+                className="btn btn-ghost w-full"
+              >
+                + Add gate opening
+              </button>
             </div>
           ))}
 

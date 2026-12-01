@@ -42,8 +42,6 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      // The purchase flow needs a signed in account, so it runs once.
-      testIgnore: /pro\.spec\.ts/,
     },
     {
       name: 'screenshots',
@@ -51,7 +49,6 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1100 },
       },
-      testIgnore: /pro\.spec\.ts/,
     },
   ],
 })

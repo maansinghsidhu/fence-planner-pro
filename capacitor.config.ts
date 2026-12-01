@@ -11,6 +11,9 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,
+    // Android 15 draws apps edge to edge, so keep the WebView clear of
+    // system status and navigation bars.
+    adjustMarginsForEdgeToEdge: 'force',
   },
 }
 

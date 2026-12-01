@@ -15,8 +15,8 @@ folder are 1080x1920, which is the 9:16 phone format Play asks for.
 | Ads | None |
 | In-app purchases | None |
 | Target audience | 13+ |
-| Contact email | *your address* |
-| Privacy policy URL | *your address* |
+| Contact email | `support@maani-apps.firebaseapp.com` |
+| Privacy policy URL | `https://fence-planner.web.app/privacy.html` |
 
 ## Short description
 
@@ -102,9 +102,9 @@ First release.
 
 ## Before you can publish
 
-1. **Privacy policy.** Play wants a URL that anyone can read. The policy is in this
-   folder as `privacy.html`; host it wherever you host the web app and put that
-   address in the listing.
+1. **Privacy policy.** Play wants a URL that anyone can read. The policy is in
+   `store/play/privacy.html` and mirrored at `public/privacy.html`, so deploying
+   Firebase Hosting serves it at `https://fence-planner.web.app/privacy.html`.
 2. **Data safety form.** Play asks what the app collects and what it shares.
    For this app: the account email address and the name you type are stored in
    Firebase, and the projects and price book you save are stored there too if
@@ -112,30 +112,22 @@ First release.
    phone, and only sent for that one request if the server is asked to look
    at it. Nothing is shared with anybody else and nothing is sold. Mark data as
    encrypted in transit (it is) and as deletable (the user can delete their
-   projects in the app, and the account can be deleted from the Google account
-   that holds it).
+   projects in the app, and can delete their account and all synced cloud data
+   directly from the **Account** screen via **Delete account**).
 3. **Content rating questionnaire.** Nobody under 13 is targeted, there is no
    user interaction that needs a rating, and there are no ads.
 4. **App access.** All of it works without a sign in, so the credentials
-   screen can be skipped. If you would rather have the reviewer sign in, use
-   the seeded account below.
+   screen can be skipped. If you would rather provide a reviewer account,
+   provision one with `functions/scripts/e2e-account.mjs` and paste its
+   credentials only in Play Console App Access (never commit passwords to git).
 
 ## The reviewer account
 
-The end to end tests sign in with this account. It is a plain account in the
-same Firebase project, so the reviewer sees a real account with real data.
-
-```
-Email:    e2e-pro@fenceplanner.app
-Password: Fpp!E2E2026#x
-```
-
-Change the password before you hand it over, or create a separate account for
-the reviewer and delete this one:
+Create or rotate the Play Console reviewer / E2E test account using the Admin SDK helper (do not commit the password to the repository):
 
 ```
 node functions/scripts/e2e-account.mjs ensure reviewer@example.com <password>
-node functions/scripts/e2e-account.mjs delete e2e-pro@fenceplanner.app
+node functions/scripts/e2e-account.mjs delete reviewer@example.com
 ```
 
 ## Uploading

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
+import { useEntitlements } from '@/state/EntitlementContext'
 import { formatLength, formatMoney } from '@/engine'
 import { Callout, Card } from '@/components/ui'
 import { downloadCsv, shoppingListCsv } from '@/lib/csv'
@@ -15,15 +16,20 @@ import {
 /** The newest projects are the ones being worked on, so only those are listed. */
 const MAX_SHOWN_PROJECTS = 50
 
-export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif') => void }) {
+export function CalculatorPage({
+  onNavigate,
+}: {
+  onNavigate: (r: 'projects' | 'camera' | 'advisor' | 'whatif') => void
+}) {
   const { input, result } = useCalc()
   const { user } = useAuth()
+  const { entitlements } = useEntitlements()
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'error'>('idle')
 
-  const syncsToCloud = user !== null
+  const syncsToCloud = user !== null && entitlements.sync
 
   const summary = useMemo(
     () => ({
@@ -87,7 +93,9 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
   }
 
   const handleShoppingList = () => {
-    const name = (projectName.trim() || 'fence-estimate').replace(/[^a-z0-9]+/gi, '-').toLowerCase()
+    const name = (projectName.trim() || 'fence-estimate')
+      .replace(/[^a-z0-9]+/gi, '-')
+      .toLowerCase()
     downloadCsv(`${name}-materials.csv`, shoppingListCsv(result))
   }
 
@@ -110,7 +118,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
 
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={handleSave}>
-              {saved ? 'Saved' : syncsToCloud ? 'Save to this device and the cloud' : 'Save to this device'}
+              {saved
+                ? 'Saved'
+                : syncsToCloud
+                  ? 'Save to this device and the cloud'
+                  : 'Save to this device'}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleShare}>
               PDF / share quote
@@ -139,8 +151,7 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
 
           {saved && (
             <Callout tone="good">
-              Saved on this device.{' '}
-              {syncsToCloud ? 'It is in the cloud too.' : null}{' '}
+              Saved on this device. {syncsToCloud ? 'It is in the cloud too.' : null}{' '}
               <button
                 type="button"
                 className="underline"
@@ -170,6 +181,11 @@ export function CalculatorPage({ onNavigate }: { onNavigate: (r: 'projects' | 'c
           {!user && (
             <Callout tone="info" title="Sign in to sync">
               Sign in to sync across devices.
+            </Callout>
+          )}
+          {user && !entitlements.sync && (
+            <Callout tone="info" title="Device only (Free preview)">
+              Cloud project sync is paused in Free preview. Projects remain saved on this device.
             </Callout>
           )}
         </div>
@@ -202,9 +218,7 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
           </div>
         )}
         {projects.length === 0 ? (
-          <Callout tone="info">
-            Nothing saved yet.
-          </Callout>
+          <Callout tone="info">Nothing saved yet.</Callout>
         ) : (
           <ul className="space-y-2">
             {shown.map((p) => (
@@ -215,9 +229,9 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink-100">{p.name}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {formatLength(p.summary.runFt, 'imperial')} - {p.summary.posts} posts -{' '}
-                    {p.summary.bags} bags - {formatMoney(p.summary.costLow)} to{' '}
-                    {formatMoney(p.summary.costHigh)}
+                    {formatLength(p.summary.runFt, p.input?.units ?? 'imperial')} -{' '}
+                    {p.summary.posts} posts - {p.summary.bags} bags -{' '}
+                    {formatMoney(p.summary.costLow)} to {formatMoney(p.summary.costHigh)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-400">
                     {new Date(p.updatedAt).toLocaleDateString('en-US')}

@@ -128,6 +128,35 @@ test.describe('everything is free', () => {
     await expect(page.getByRole('heading', { name: 'AI advisor' })).toBeVisible()
     await expect(page.getByLabel('Describe the job')).toBeEnabled()
   })
+
+  test('can preview free vs pro locally on the account screen', async ({ page }) => {
+    await page.goto('/#/account')
+    await page.getByRole('radio', { name: 'Free preview' }).click()
+    await expect(page.getByText('Free preview').first()).toBeVisible()
+
+    // Core estimating and What-If remain unlocked in Free preview.
+    await page.goto('/#/whatif')
+    await expect(page.getByRole('heading', { name: 'What if' })).toBeVisible()
+
+    // Cloud AI advisor shows the Free preview pause banner with a one-tap switch back.
+    await page.goto('/#/advisor')
+    await expect(page.getByText('Cloud AI paused in Free preview')).toBeVisible()
+    await expect(page.getByLabel('Describe the job')).toBeDisabled()
+
+    await page.getByTestId('switch-pro-preview').click()
+    await expect(page.getByLabel('Describe the job')).toBeEnabled()
+  })
+
+  test('saves and displays metric projects in metres', async ({ page }) => {
+    await page.goto('/#/calculator')
+    await page.getByTestId('unit-metric').click()
+    await page.getByLabel('Project name').fill('Metric job')
+    await page.getByRole('button', { name: /Save to this device/ }).click()
+    await expect(page.getByText('Saved on this device.')).toBeVisible()
+
+    await page.goto('/#/projects')
+    await expect(page.locator('li', { hasText: 'Metric job' })).toContainText('45.72 m')
+  })
 })
 
 test.describe('navigation', () => {

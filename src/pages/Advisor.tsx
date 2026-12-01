@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
+import { useEntitlements } from '@/state/EntitlementContext'
 import { buildContext, cloudAdvisor, normaliseAnswer } from '@/lib/ai'
 import type { AdvisorAnswer } from '@/lib/ai/types'
 import { formatLength, formatMoney, type FenceType } from '@/engine'
@@ -28,6 +29,7 @@ const STARTERS = [
 
 export function AdvisorPage() {
   const { input, result, applyPreset, update, updateLayout } = useCalc()
+  const { entitlements, setTier } = useEntitlements()
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,7 +39,7 @@ export function AdvisorPage() {
 
   const send = async (question: string) => {
     const trimmed = question.trim()
-    if (!trimmed || busy) return
+    if (!trimmed || busy || !entitlements.cloudAI) return
 
     setBusy(true)
     setError(null)
@@ -126,6 +128,24 @@ export function AdvisorPage() {
             </p>
           </div>
 
+          {!entitlements.cloudAI && (
+            <Callout tone="warn" title="Cloud AI paused in Free preview">
+              <p>
+                The on-device calculator, hole schedule, PDF quotes, What-If tables, and local
+                post counter all stay unlocked. Switch back to Pro preview to test the Cloud AI
+                advisor.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary mt-2"
+                data-testid="switch-pro-preview"
+                onClick={() => setTier('pro')}
+              >
+                Switch to Pro preview
+              </button>
+            </Callout>
+          )}
+
           {turns.length === 0 && (
             <div className="space-y-2">
               <p className="text-xs text-ink-400">Start with something like:</p>
@@ -133,7 +153,8 @@ export function AdvisorPage() {
                 <button
                   key={starter}
                   type="button"
-                  className="block w-full rounded-xl border border-ink-800 bg-ink-850 px-3 py-2 text-left text-xs leading-relaxed text-ink-300 hover:border-ink-700"
+                  disabled={!entitlements.cloudAI || busy}
+                  className="block w-full rounded-xl border border-ink-800 bg-ink-850 px-3 py-2 text-left text-xs leading-relaxed text-ink-300 hover:border-ink-700 disabled:opacity-45"
                   onClick={() => void send(starter)}
                 >
                   {starter}
@@ -182,7 +203,7 @@ export function AdvisorPage() {
                             <div className="flex justify-between gap-4">
                               <dt className="text-ink-400">Height</dt>
                               <dd className="font-medium text-ink-100 tnum">
-                                {turn.answer.recommendedHeightFt} ft
+                                {formatLength(turn.answer.recommendedHeightFt, input.units)}
                               </dd>
                             </div>
                           )}
@@ -190,7 +211,7 @@ export function AdvisorPage() {
                             <div className="flex justify-between gap-4">
                               <dt className="text-ink-400">Post spacing</dt>
                               <dd className="font-medium text-ink-100 tnum">
-                                {turn.answer.recommendedSpacingFt} ft on centre
+                                {formatLength(turn.answer.recommendedSpacingFt, input.units)} on centre
                               </dd>
                             </div>
                           )}
@@ -198,7 +219,7 @@ export function AdvisorPage() {
                             <div className="flex justify-between gap-4">
                               <dt className="text-ink-400">Run length</dt>
                               <dd className="font-medium text-ink-100 tnum">
-                                {turn.answer.estimatedRunFt} ft
+                                {formatLength(turn.answer.estimatedRunFt, input.units)}
                               </dd>
                             </div>
                           )}
@@ -259,6 +280,7 @@ export function AdvisorPage() {
               <textarea
                 id="advisor-question"
                 className="field min-h-20"
+                disabled={!entitlements.cloudAI || busy}
                 placeholder="150ft of 6ft privacy fence along the back, on a slope."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -267,7 +289,7 @@ export function AdvisorPage() {
             <button
               type="submit"
               className="btn btn-primary w-full"
-              disabled={busy || text.trim().length < 10}
+              disabled={!entitlements.cloudAI || busy || text.trim().length < 10}
             >
               {busy ? 'Thinking it through...' : 'Ask the advisor'}
             </button>

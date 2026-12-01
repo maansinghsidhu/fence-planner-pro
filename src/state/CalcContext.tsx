@@ -11,6 +11,7 @@ import {
 import { calculate, type EngineOptions, type FenceInput, type FenceResult } from '@/engine'
 import { defaultInput, presetFor } from '@/data/presets'
 import { useAuth } from '@/auth/AuthContext'
+import { useEntitlements } from '@/state/EntitlementContext'
 import {
   loadCloudPriceBook,
   loadLocalPriceBook,
@@ -64,7 +65,9 @@ export function CalcProvider({ children }: { children: ReactNode }) {
   )
 
   const { user } = useAuth()
+  const { entitlements } = useEntitlements()
   const uid = user?.uid ?? null
+  const syncEnabled = uid !== null && entitlements.sync
 
   // The overrides live in a ref as well, so a change made a second after
   // another one does not read a stale copy of the book.
@@ -109,7 +112,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
    */
   const scheduleCloudSave = useCallback(
     (prices: PriceOverrides) => {
-      if (!uid) return
+      if (!uid || !syncEnabled) return
       if (cloudTimer.current !== null) window.clearTimeout(cloudTimer.current)
       cloudTimer.current = window.setTimeout(() => {
         void saveCloudPriceBook(uid, prices).catch(() => {
@@ -118,7 +121,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
         })
       }, 1200)
     },
-    [uid],
+    [uid, syncEnabled],
   )
 
   const applyOverrides = useCallback(
@@ -158,7 +161,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
   // Pull the cloud copy in when the account changes, and merge it with the
   // device copy so a price changed on either one survives.
   useEffect(() => {
-    if (!uid) return
+    if (!uid || !syncEnabled) return
     let cancelled = false
     loadCloudPriceBook(uid)
       .then((cloud) => {
@@ -176,7 +179,7 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [uid, scheduleCloudSave])
+  }, [uid, syncEnabled, scheduleCloudSave])
 
   // A price book that is not being used must not be written to the cloud
   // when the account changes.

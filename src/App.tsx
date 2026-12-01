@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useHashRoute, type Route } from '@/lib/router'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
+import { useEntitlements } from '@/state/EntitlementContext'
+import { formatLength, formatMoney } from '@/engine'
 import { InputPanel } from '@/components/InputPanel'
 import { Results } from '@/components/Results'
 import { CalculatorPage, ProjectsPage } from '@/pages/Calculator'
@@ -57,6 +59,7 @@ export default function App() {
   const [route, navigate] = useHashRoute()
   const { input, setUnits, result } = useCalc()
   const { user } = useAuth()
+  const { tier } = useEntitlements()
   const [showResults, setShowResults] = useState(false)
   const [shownRoute, setShownRoute] = useState(route)
 
@@ -75,7 +78,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-ink-950">
       {/* header */}
-      <header className="no-print sticky top-0 z-30 border-b border-ink-800 bg-ink-950/90 backdrop-blur">
+      <header className="no-print sticky top-0 z-30 border-b border-ink-800 bg-ink-950/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <button
             type="button"
@@ -115,7 +118,12 @@ export default function App() {
               ))}
             </div>
 
-            {user && <Badge tone="neutral">{user.email}</Badge>}
+            {tier === 'free' && <Badge tone="neutral">Free preview</Badge>}
+            {user && (
+              <span className="hidden sm:inline-flex">
+                <Badge tone="neutral">{user.email}</Badge>
+              </span>
+            )}
 
             {/* desktop nav */}
             <nav className="hidden items-center gap-1 md:flex">
@@ -144,6 +152,26 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-4 md:pb-12">
         {route === 'calculator' && (
           <>
+            <div className="no-print sticky top-[calc(3.65rem+env(safe-area-inset-top))] z-20 mb-3 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setShowResults((v) => !v)}
+                data-testid="mobile-kpi-pill"
+                className="flex w-full items-center justify-between gap-2 rounded-full border border-timber-500/45 bg-ink-900/95 px-3.5 py-2 text-xs shadow-lg backdrop-blur"
+              >
+                <span className="flex min-w-0 items-center gap-2 font-semibold text-ink-100 tnum">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-timber-400" />
+                  <span>{result.layout.counts.total} posts</span>
+                  <span className="text-ink-600">•</span>
+                  <span className="truncate text-ink-300">
+                    {formatLength(result.layout.totalRunFt, input.units)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold text-timber-400 tnum">
+                  {formatMoney(result.cost.materialsLow)}–{formatMoney(result.cost.materialsHigh)}
+                </span>
+              </button>
+            </div>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
               <div className="space-y-3">
                 <InputPanel onNavigate={(r) => navigate(r as Route)} />

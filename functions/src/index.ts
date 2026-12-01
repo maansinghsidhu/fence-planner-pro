@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import { setGlobalOptions } from 'firebase-functions/v2'
-import { PROJECT_ID, ensureUserDoc } from './admin'
+import { PROJECT_ID, TENANT_ID, ensureUserDoc } from './admin'
 import { analyseFencePhoto } from './ai'
 import {
   askAdvisor as askAdvisorModel,
@@ -59,6 +59,9 @@ export const fenceHealth = onCall(async () => {
 export const fenceSyncProfile = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to continue.')
+  }
+  if (request.auth.token.firebase?.tenant !== TENANT_ID) {
+    throw new HttpsError('permission-denied', 'Account belongs to a different tenant.')
   }
   await ensureUserDoc(request.auth.uid, request.auth.token.email, request.auth.token.name)
   return { ok: true }

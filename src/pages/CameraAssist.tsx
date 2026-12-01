@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
+import { useEntitlements } from '@/state/EntitlementContext'
 import { formatLength } from '@/engine'
 import { measurePhoto } from '@/lib/ai'
 import type { PhotoMeasurement } from '@/lib/ai/types'
@@ -16,6 +17,7 @@ import { Badge, Callout, Card, LengthField, NumberField } from '@/components/ui'
  */
 export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator') => void }) {
   const { input, update, result } = useCalc()
+  const { entitlements, setTier } = useEntitlements()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null)
@@ -29,7 +31,6 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
   const [heightFt, setHeightFt] = useState(input.heightFt)
 
   const derivedLengthFt = Math.max(0, (postCount - 1) * spacingFt)
-
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
@@ -49,11 +50,14 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
     setBusy(true)
     setError(null)
     try {
-      const measurement = await measurePhoto({
-        dataUrl: imageDataUrl,
-        width: photoSize.width,
-        height: photoSize.height,
-      })
+      const measurement = await measurePhoto(
+        {
+          dataUrl: imageDataUrl,
+          width: photoSize.width,
+          height: photoSize.height,
+        },
+        { allowCloud: entitlements.cloudAI },
+      )
       setReading(measurement)
       if (measurement.postCount > 1) setPostCount(measurement.postCount)
       if (measurement.heightFt > 0) setHeightFt(measurement.heightFt)
@@ -76,7 +80,6 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
     update({ spacingFt, heightFt })
     onNavigate('calculator')
   }
-
 
   return (
     <div className="space-y-3">
@@ -112,8 +115,28 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
             disabled={!imageDataUrl || busy}
             onClick={() => void analyse()}
           >
-            {busy ? 'Reading the photo...' : 'Analyse with AI'}
+            {busy
+              ? 'Reading the photo...'
+              : entitlements.cloudAI
+                ? 'Analyse with AI'
+                : 'Count posts on device'}
           </button>
+
+          {!entitlements.cloudAI && (
+            <Callout tone="info" title="On-device mode (Free preview)">
+              <p>
+                Post counting runs locally on your phone. Cloud AI vision fallback is paused in
+                Free preview.
+              </p>
+              <button
+                type="button"
+                className="mt-1.5 text-xs font-semibold text-timber-400 underline"
+                onClick={() => setTier('pro')}
+              >
+                Switch to Pro preview
+              </button>
+            </Callout>
+          )}
 
           {error && <Callout tone="warn">{error}</Callout>}
         </div>
@@ -138,7 +161,7 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
             <div className="flex justify-between gap-4">
               <dt className="text-ink-400">Estimated height</dt>
               <dd className="font-semibold text-ink-100 tnum">
-                {reading.heightFt > 0 ? `${reading.heightFt} ft` : 'not sure'}
+                {reading.heightFt > 0 ? formatLength(reading.heightFt, input.units) : 'not sure'}
               </dd>
             </div>
             {reading.material && (
