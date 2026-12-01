@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { useEntitlements } from '@/state/EntitlementContext'
 import { formatLength } from '@/engine'
@@ -15,9 +16,15 @@ import { Badge, Callout, Card, LengthField, NumberField } from '@/components/ui'
  * length is derived from the post count and the spacing the user confirms.
  * The user always sees the number before it is used and can change it.
  */
-export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator') => void }) {
+export function CameraAssistPage({
+  onNavigate,
+}: {
+  onNavigate: (r: 'calculator' | 'subscription') => void
+}) {
+  const { flavor } = useAuth()
   const { input, update, result } = useCalc()
   const { entitlements, setTier } = useEntitlements()
+  const allowCloudAi = flavor === 'play' && entitlements.cloudAI
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null)
@@ -56,7 +63,7 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
           width: photoSize.width,
           height: photoSize.height,
         },
-        { allowCloud: entitlements.cloudAI },
+        { allowCloud: allowCloudAi },
       )
       setReading(measurement)
       if (measurement.postCount > 1) setPostCount(measurement.postCount)
@@ -117,24 +124,37 @@ export function CameraAssistPage({ onNavigate }: { onNavigate: (r: 'calculator')
           >
             {busy
               ? 'Reading the photo...'
-              : entitlements.cloudAI
+              : allowCloudAi
                 ? 'Analyse with AI'
                 : 'Count posts on device'}
           </button>
 
-          {!entitlements.cloudAI && (
-            <Callout tone="info" title="On-device mode (Free preview)">
+          {flavor === 'foss' ? (
+            <Callout tone="info" title="On-device post counter">
+              Post counting runs locally on your phone so your job photos never leave this device.
+            </Callout>
+          ) : !entitlements.cloudAI && (
+            <Callout tone="info" title="On-device mode">
               <p>
-                Post counting runs locally on your phone. Cloud AI vision fallback is paused in
-                Free preview.
+                Post counting runs locally on your phone. Cloud AI vision fallback is available on
+                the Pro plan.
               </p>
-              <button
-                type="button"
-                className="mt-1.5 text-xs font-semibold text-timber-400 underline"
-                onClick={() => setTier('pro')}
-              >
-                Switch to Pro preview
-              </button>
+              <div className="mt-1.5 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="min-h-11 text-xs font-semibold text-timber-400 underline"
+                  onClick={() => setTier('pro')}
+                >
+                  Try Pro features
+                </button>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-ink-300 underline"
+                  onClick={() => onNavigate('subscription')}
+                >
+                  View plans
+                </button>
+              </div>
             </Callout>
           )}
 

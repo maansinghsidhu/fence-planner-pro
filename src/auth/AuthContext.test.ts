@@ -12,6 +12,7 @@ const mockAuthState: {
     uid: string
     email?: string
     displayName?: string
+    providerData?: Array<{ providerId: string }>
     metadata?: { lastSignInTime?: string }
     getIdTokenResult?: () => Promise<{ authTime: string }>
   } | null
@@ -21,22 +22,37 @@ const mockAuthState: {
 
 const deleteUserMock = vi.fn()
 const deleteDocSpy = vi.fn()
+const signOutMock = vi.fn().mockResolvedValue(undefined)
+const reauthCredentialMock = vi.fn().mockResolvedValue(undefined)
+const reauthPopupMock = vi.fn().mockResolvedValue(undefined)
+const httpsCallableMock = vi.fn((..._args: unknown[]) =>
+  vi.fn().mockResolvedValue({ data: { ok: true } }),
+)
 
-vi.mock('@/firebase', () => ({
+vi.mock('@/play/firebase', () => ({
+  FIREBASE_PROJECT_ID: 'maani-apps',
+  FIREBASE_TENANT_ID: 'fence-planner-py4om',
+  FIRESTORE_DATABASE_ID: 'fence',
+  isFirebaseConfigured: true,
+  app: {},
   auth: mockAuthState,
   db: {},
+  functions: {},
 }))
 
-vi.mock('@/lib/cloud', () => ({
-  syncProfile: vi.fn().mockResolvedValue({ ok: true }),
-}))
-
-vi.mock('./googleNative', () => ({
+vi.mock('@/play/googleNative', () => ({
   isNativePlatform: () => false,
   signInWithGoogleNative: vi.fn(),
 }))
 
+vi.mock('firebase/functions', () => ({
+  httpsCallable: httpsCallableMock,
+}))
+
 vi.mock('firebase/auth', () => ({
+  EmailAuthProvider: {
+    credential: vi.fn((email: string, password: string) => ({ providerId: 'password', email, password })),
+  },
   GoogleAuthProvider: class {
     setCustomParameters = vi.fn()
     static credential = vi.fn()
@@ -50,11 +66,13 @@ vi.mock('firebase/auth', () => ({
     cb(mockAuthState.currentUser)
     return () => {}
   },
+  reauthenticateWithCredential: (...args: unknown[]) => reauthCredentialMock(...args),
+  reauthenticateWithPopup: (...args: unknown[]) => reauthPopupMock(...args),
   sendPasswordResetEmail: vi.fn(),
   signInWithCredential: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
   signInWithPopup: vi.fn(),
-  signOut: vi.fn(),
+  signOut: (...args: unknown[]) => signOutMock(...args),
   updateProfile: vi.fn(),
 }))
 
@@ -68,6 +86,9 @@ vi.mock('firebase/firestore', () => ({
     path: segments.join('/'),
     id: segments[segments.length - 1],
   }),
+  limit: vi.fn(),
+  orderBy: vi.fn(),
+  query: vi.fn((colRef: unknown) => colRef),
   getDocs: async (colRef: { path: string }) => {
     const prefix = `${colRef.path}/`
     const docs = [...store.entries()]
@@ -93,7 +114,6 @@ vi.mock('firebase/firestore', () => ({
   setDoc: async (docRef: { path: string }, data: DocData) => {
     const isTopLevelUserDoc = /^users\/[^/]+$/.test(docRef.path)
     const isCreate = !store.has(docRef.path)
-    // Mirror firestore.rules: clients may not create /users/{uid} with `pro`.
     if (isTopLevelUserDoc && isCreate && 'pro' in data) {
       throw Object.assign(new Error('Missing or insufficient permissions.'), {
         code: 'permission-denied',
@@ -104,9 +124,12 @@ vi.mock('firebase/firestore', () => ({
 }))
 
 const { AuthProvider, useAuth } = await import('@/auth/AuthContext')
+const { RecentLoginRequiredError } = await import('@/backend/types')
+const { backend: playBackend } = await import('@/play/backend')
+const { backend: fossBackend } = await import('@/foss/backend')
 type AuthContextValue = import('@/auth/AuthContext').AuthContextValue
 
-describe('AuthContext deleteAccount recent-login safety', () => {
+describe('AuthContext & Play/FOSS isolation', () => {
   let container: HTMLDivElement
   let root: Root
   let authCtx: AuthContextValue
@@ -121,6 +144,9 @@ describe('AuthContext deleteAccount recent-login safety', () => {
     store.clear()
     deleteUserMock.mockReset()
     deleteDocSpy.mockReset()
+    signOutMock.mockClear()
+    reauthCredentialMock.mockClear()
+    reauthPopupMock.mockClear()
     mockAuthState.currentUser = null
 
     container = document.createElement('div')
@@ -141,11 +167,22 @@ describe('AuthContext deleteAccount recent-login safety', () => {
     })
   }
 
+  it('pins the isolated Firebase tenant and named Firestore database on play backend', () => {
+    expect(playBackend.flavor).toBe('play')
+    expect(playBackend.tenantId).toBe('fence-planner-py4om')
+    expect(playBackend.databaseId).toBe('fence')
+    expect(fossBackend.flavor).toBe('foss')
+    expect(fossBackend.isFirebaseConfigured).toBe(false)
+    expect(fossBackend.tenantId).toBe('')
+    expect(fossBackend.databaseId).toBe('')
+  })
+
   it('restores all cloud projects and profile data when deleteUser rejects with auth/requires-recent-login', async () => {
     const uid = 'user-1'
     mockAuthState.currentUser = {
       uid,
       email: 'ada@example.com',
+      providerData: [{ providerId: 'password' }],
       metadata: { lastSignInTime: new Date().toUTCString() },
     }
     store.set(`users/${uid}`, {
@@ -165,9 +202,7 @@ describe('AuthContext deleteAccount recent-login safety', () => {
 
     mountProvider()
 
-    await expect(authCtx.deleteAccount()).rejects.toThrow(
-      'For security, sign out and sign back in before deleting your account.',
-    )
+    await expect(authCtx.deleteAccount()).rejects.toBeInstanceOf(RecentLoginRequiredError)
 
     expect(store.get(`users/${uid}/projects/p1`)).toEqual({ name: 'Backyard', updatedAt: 10 })
     expect(store.get(`users/${uid}/projects/p2`)).toEqual({ name: 'Side yard', updatedAt: 20 })
@@ -184,6 +219,7 @@ describe('AuthContext deleteAccount recent-login safety', () => {
     mockAuthState.currentUser = {
       uid,
       email: 'stale@example.com',
+      providerData: [{ providerId: 'password' }],
       metadata: { lastSignInTime: tenMinutesAgo },
       getIdTokenResult: async () => ({ authTime: tenMinutesAgo }),
     }
@@ -192,9 +228,7 @@ describe('AuthContext deleteAccount recent-login safety', () => {
 
     mountProvider()
 
-    await expect(authCtx.deleteAccount()).rejects.toThrow(
-      'For security, sign out and sign back in before deleting your account.',
-    )
+    await expect(authCtx.deleteAccount()).rejects.toBeInstanceOf(RecentLoginRequiredError)
 
     expect(deleteDocSpy).not.toHaveBeenCalled()
     expect(deleteUserMock).not.toHaveBeenCalled()
@@ -202,12 +236,13 @@ describe('AuthContext deleteAccount recent-login safety', () => {
     expect(store.get(`users/${uid}/projects/p1`)).toEqual({ name: 'Front fence', updatedAt: 5 })
   })
 
-  it('deletes cloud projects, user doc, and auth user when login is recent', async () => {
+  it('re-authenticates with password or Google and then deletes cloud projects, user doc, and auth user', async () => {
     const uid = 'user-fresh'
     const justNow = new Date().toUTCString()
     mockAuthState.currentUser = {
       uid,
       email: 'fresh@example.com',
+      providerData: [{ providerId: 'password' }],
       metadata: { lastSignInTime: justNow },
       getIdTokenResult: async () => ({ authTime: justNow }),
     }
@@ -217,10 +252,16 @@ describe('AuthContext deleteAccount recent-login safety', () => {
 
     mountProvider()
 
+    await authCtx.reauthenticateWithPassword('secret123')
+    expect(reauthCredentialMock).toHaveBeenCalledTimes(1)
+
     await authCtx.deleteAccount()
 
     expect(deleteUserMock).toHaveBeenCalledWith(mockAuthState.currentUser)
     expect(store.has(`users/${uid}`)).toBe(false)
     expect(store.has(`users/${uid}/projects/p1`)).toBe(false)
+
+    await authCtx.signOut()
+    expect(signOutMock).toHaveBeenCalledTimes(1)
   })
 })

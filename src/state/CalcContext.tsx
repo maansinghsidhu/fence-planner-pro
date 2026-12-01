@@ -37,6 +37,10 @@ interface CalcContextValue {
   setPriceOverride: (id: string, low: number, high: number) => void
   clearPriceOverride: (id: string) => void
   resetAllOverrides: () => void
+  /** Force an immediate cloud price-book merge & save when signed in. */
+  syncBookNow: () => Promise<void>
+  /** Reload price book overrides from localStorage (e.g., after JSON backup restore). */
+  reloadPriceBookFromStorage: () => void
   /** How many prices the user has changed. */
   overrideCount: number
 }
@@ -158,6 +162,26 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     applyOverrides({})
   }, [applyOverrides])
 
+  const syncBookNow = useCallback(async () => {
+    if (!uid || !syncEnabled) return
+    const cloud = await loadCloudPriceBook(uid)
+    const local = loadLocalPriceBook()
+    const merged = mergeOverrides(local, cloud)
+    overridesRef.current = merged
+    setPriceOverrides(merged)
+    saveLocalPriceBook(merged)
+    if (!sameOverrides(cloud, merged)) {
+      await saveCloudPriceBook(uid, merged)
+    }
+  }, [uid, syncEnabled])
+
+  const reloadPriceBookFromStorage = useCallback(() => {
+    const next = loadLocalPriceBook()
+    overridesRef.current = next
+    setPriceOverrides(next)
+    scheduleCloudSave(next)
+  }, [scheduleCloudSave])
+
   // Pull the cloud copy in when the account changes, and merge it with the
   // device copy so a price changed on either one survives.
   useEffect(() => {
@@ -211,6 +235,8 @@ export function CalcProvider({ children }: { children: ReactNode }) {
     setPriceOverride,
     clearPriceOverride,
     resetAllOverrides,
+    syncBookNow,
+    reloadPriceBookFromStorage,
     overrideCount: Object.keys(priceOverrides).length,
   }
 

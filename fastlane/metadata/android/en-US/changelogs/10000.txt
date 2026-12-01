@@ -1,0 +1,1 @@
+Initial release of Fence Planner Pro. Features 5 fence types, post spacing & frost depth calculations, concrete math, PDF quotes, custom price books, what-if compare tables, and 100% offline FOSS reliability.

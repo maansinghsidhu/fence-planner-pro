@@ -11,7 +11,7 @@ export { localPhoto } from './localPhoto'
 export class CloudAiPausedError extends Error {
   constructor() {
     super(
-      'The phone could not count the posts reliably from this photo, and Cloud AI vision is paused in Free preview. Enter the post count manually below or switch to Pro preview in Account.',
+      'The phone could not count the posts reliably from this photo, and Cloud AI vision requires Pro. Enter the post count manually below or view plans in Settings.',
     )
     this.name = 'CloudAiPausedError'
   }

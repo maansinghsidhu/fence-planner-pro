@@ -14,9 +14,8 @@ interface GoogleSignInPlugin {
 const GoogleSignIn = registerPlugin<GoogleSignInPlugin>('GoogleSignIn')
 
 /**
- * Default Web OAuth 2.0 Client ID configured on the `fence-planner-py4om`
- * Identity Platform tenant in Firebase. Override with VITE_GOOGLE_WEB_CLIENT_ID
- * if another OAuth client is provisioned.
+ * Web OAuth 2.0 Client ID configured on the `fence-planner-py4om`
+ * Identity Platform tenant in Firebase.
  */
 export const GOOGLE_WEB_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ||

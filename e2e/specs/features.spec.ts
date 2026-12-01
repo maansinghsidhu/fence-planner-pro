@@ -13,11 +13,11 @@ const E2E_EMAIL = process.env.E2E_EMAIL ?? 'e2e-pro@fenceplanner.app'
 const E2E_PASSWORD = process.env.E2E_PASSWORD ?? ''
 
 async function signIn(page: Page) {
-  await page.goto('/#/account')
+  await page.goto('/#/login')
   await page.getByLabel('Email').fill(E2E_EMAIL)
   await page.getByLabel('Password').fill(E2E_PASSWORD)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign in with email' }).click()
+  await expect(page.getByRole('heading', { name: 'Account & Cloud Sync' })).toBeVisible()
 }
 
 /** On a narrow screen the results sit behind a toggle. */

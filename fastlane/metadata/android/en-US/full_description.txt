@@ -1,0 +1,13 @@
+Fence Planner Pro is the definitive professional and DIY estimator for five major fence types: wood privacy, wood picket, chain link, vinyl, and post & rail. Designed for offline-first reliability on the job site or in the yard, it requires zero mandatory sign-up walls and works entirely offline.
+
+Key Features & Calculations:
+- Five Fence Types: Tailored calculations for wood privacy, wood picket, chain link, vinyl, and post and rail systems.
+- Exact Post Spacing & Trim Counts: Precise post count algorithms, rail tiers, and precise trim calculations.
+- 50-State Frost Depth Hole Schedule: Built-in frost depth hole requirements across all 50 states to ensure compliant, sturdy footings.
+- Concrete Bag Math: Accurate concrete bag volume and weight estimators per post hole based on diameter and depth.
+- Dressed-Board Material List: Comprehensive lumber and component lists categorized by nominal dimensions and picket spacing.
+- Dated Price Guide & Custom Price Book: Pre-loaded current material pricing with full support for custom price book overrides.
+- Professional Outputs: Instant PDF quote generation and CSV shopping list export for easy vendor runs.
+- What-If Tables & Side-by-Side Compare: Model different heights, materials, and layouts side-by-side to optimize budgets.
+- On-Device Photo Post Counter: Count existing fence posts automatically using on-device computer vision.
+- Dual Editions: 100% open-source offline FOSS edition with zero network trackers, alongside optional Cloud Sync and AI Advisor for Play edition users.

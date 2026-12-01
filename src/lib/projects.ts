@@ -1,34 +1,7 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  setDoc,
-} from 'firebase/firestore'
-import { db } from '@/firebase'
-import type { FenceInput } from '@/engine'
+import { backend } from '@backend'
+import type { ProjectSummary, SavedProject } from '@/backend/types'
 
-export interface ProjectSummary {
-  posts: number
-  bags: number
-  boards: number
-  runFt: number
-  costLow: number
-  costHigh: number
-  fenceType: string
-}
-
-export interface SavedProject {
-  id: string
-  name: string
-  createdAt: number
-  updatedAt: number
-  input: FenceInput
-  summary: ProjectSummary
-}
+export type { ProjectSummary, SavedProject }
 
 const LOCAL_KEY = 'fpp.projects.v1'
 
@@ -65,11 +38,6 @@ export function getLocalProject(id: string): SavedProject | undefined {
 
 /**
  * Combine the projects on this device with the ones in the cloud.
- *
- * The cloud copy wins because it is the one the customer can reach from
- * another device, and it is the copy that was saved most recently. Projects
- * that only exist on this device are kept, so switching devices never throws
- * work away.
  */
 export function mergeProjects(local: SavedProject[], cloud: SavedProject[]): SavedProject[] {
   const byId = new Map<string, SavedProject>()
@@ -83,24 +51,14 @@ export function mergeProjects(local: SavedProject[], cloud: SavedProject[]): Sav
 
 // ---------------------------------------------------------------- cloud
 
-export function cloudCollection(uid: string) {
-  return collection(db, 'users', uid, 'projects')
+export function listCloudProjects(uid: string): Promise<SavedProject[]> {
+  return backend.listCloudProjects(uid)
 }
 
-export async function listCloudProjects(uid: string): Promise<SavedProject[]> {
-  const q = query(cloudCollection(uid), orderBy('updatedAt', 'desc'), limit(200))
-  const snap = await getDocs(q)
-  return snap.docs.map((d) => {
-    const data = d.data() as Omit<SavedProject, 'id'>
-    return { ...data, id: d.id }
-  })
+export function saveCloudProject(uid: string, project: SavedProject): Promise<void> {
+  return backend.saveCloudProject(uid, project)
 }
 
-export async function saveCloudProject(uid: string, project: SavedProject): Promise<void> {
-  const { id, ...rest } = project
-  await setDoc(doc(cloudCollection(uid), id), rest, { merge: true })
-}
-
-export async function deleteCloudProject(uid: string, id: string): Promise<void> {
-  await deleteDoc(doc(cloudCollection(uid), id))
+export function deleteCloudProject(uid: string, id: string): Promise<void> {
+  return backend.deleteCloudProject(uid, id)
 }

@@ -129,18 +129,19 @@ test.describe('everything is free', () => {
     await expect(page.getByLabel('Describe the job')).toBeEnabled()
   })
 
-  test('can preview free vs pro locally on the account screen', async ({ page }) => {
+  test('can preview free vs pro locally from settings developer preview', async ({ page }) => {
     await page.goto('/#/account')
-    await page.getByRole('radio', { name: 'Free preview' }).click()
-    await expect(page.getByText('Free preview').first()).toBeVisible()
+    await page.getByTestId('developer-preview-toggle').click()
+    await page.getByRole('radio', { name: 'Free' }).click()
+    await expect(page.getByText('Free').first()).toBeVisible()
 
-    // Core estimating and What-If remain unlocked in Free preview.
+    // Core estimating and What-If remain unlocked on Free.
     await page.goto('/#/whatif')
     await expect(page.getByRole('heading', { name: 'What if' })).toBeVisible()
 
-    // Cloud AI advisor shows the Free preview pause banner with a one-tap switch back.
+    // Cloud AI advisor shows the Pro gate banner with a one-tap switch back.
     await page.goto('/#/advisor')
-    await expect(page.getByText('Cloud AI paused in Free preview')).toBeVisible()
+    await expect(page.getByText('AI Advisor is a Pro feature')).toBeVisible()
     await expect(page.getByLabel('Describe the job')).toBeDisabled()
 
     await page.getByTestId('switch-pro-preview').click()
@@ -171,7 +172,13 @@ test.describe('navigation', () => {
     await expect(page.getByRole('heading', { name: 'Your price book' })).toBeVisible()
 
     await page.goto('/#/account')
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Account & Cloud Sync' })).toBeVisible()
+
+    await page.goto('/#/login')
+    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible()
+
+    await page.goto('/#/subscription')
+    await expect(page.getByRole('heading', { name: 'Choose a plan' })).toBeVisible()
 
     await page.goto('/#/camera')
     await expect(page.getByRole('button', { name: 'Take or choose a photo' })).toBeVisible()
@@ -183,11 +190,15 @@ test.describe('navigation', () => {
     await expect(page.getByText('Saved projects')).toBeVisible()
   })
 
-  test('shows the account sign in form', async ({ page }) => {
+  test('shows the dedicated sign in screen from settings', async ({ page }) => {
     await page.goto('/#/account')
+    await page.getByTestId('open-login-screen').click()
+    await expect(page).toHaveURL(/#\/login/)
     await expect(page.getByLabel('Email')).toBeVisible()
     await expect(page.getByLabel('Password')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+    await page.getByTestId('continue-offline').click()
+    await expect(page).toHaveURL(/#\/calculator/)
   })
 })
 

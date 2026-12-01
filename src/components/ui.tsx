@@ -130,7 +130,11 @@ export function LengthField({
   disabled?: boolean
   id?: string
 }) {
-  const display = fromCanonicalFt(canonicalFt, units)
+  const display = Math.round(fromCanonicalFt(canonicalFt, units) * 100) / 100
+  const scaledMin =
+    min !== undefined ? Math.round(fromCanonicalFt(min, units) * 100) / 100 : undefined
+  const scaledMax =
+    max !== undefined ? Math.round(fromCanonicalFt(max, units) * 100) / 100 : undefined
   return (
     <NumberField
       id={id}
@@ -139,8 +143,8 @@ export function LengthField({
       onChange={(v) => onChange(toCanonicalFt(v, units))}
       unit={units === 'metric' ? 'm' : 'ft'}
       hint={hint}
-      min={min}
-      max={max}
+      min={scaledMin}
+      max={scaledMax}
       step={step ?? (units === 'metric' ? 0.1 : 0.5)}
       disabled={disabled}
     />
@@ -208,7 +212,7 @@ export function SegmentedControl<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="inline-flex w-full rounded-xl border border-ink-700 bg-ink-850 p-1"
+        className="flex w-full flex-wrap gap-1 rounded-xl border border-ink-700 bg-ink-850 p-1"
       >
         {options.map((o) => {
           const active = o.value === value
@@ -219,8 +223,8 @@ export function SegmentedControl<T extends string>({
               role="radio"
               aria-checked={active}
               onClick={() => onChange(o.value)}
-              className={`flex-1 rounded-lg text-center font-medium transition-colors ${
-                size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'
+              className={`min-w-0 flex-1 rounded-lg text-center font-medium transition-colors ${
+                size === 'sm' ? 'min-h-9 px-2 py-1 text-xs' : 'min-h-11 px-3 py-2 text-sm'
               } ${
                 active
                   ? 'bg-timber-500 text-[#1a1206]'
@@ -262,15 +266,19 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-8 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
-          checked ? 'bg-timber-500' : 'bg-ink-700'
-        }`}
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end disabled:opacity-40"
       >
         <span
-          className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-3' : 'translate-x-0'
+          className={`relative block h-7 w-12 rounded-full transition-colors ${
+            checked ? 'bg-timber-500' : 'bg-ink-700'
           }`}
-        />
+        >
+          <span
+            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${
+              checked ? 'translate-x-5' : 'translate-x-0'
+            }`}
+          />
+        </span>
       </button>
     </div>
   )
