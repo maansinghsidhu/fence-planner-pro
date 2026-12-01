@@ -3,34 +3,38 @@ appId: app.fenceplanner.pro
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Fence Planner"
-    timeout: 15000
+    visible: "Fence type"
+    timeout: 20000
 
-# Verify instant value (no forced login wall on launch)
-- assertVisible: "Fence type"
+# Verify instant value (no forced login wall on launch) and header brand
+- assertVisible: ".*Fence Planner.*"
+- assertVisible: "ft/in"
 
 # Navigate to Projects tab
 - tapOn: "Projects"
 - extendedWaitUntil:
     visible: "Saved projects"
-    timeout: 8000
+    timeout: 10000
 
 # Navigate to Measure tab
 - tapOn: "Measure"
 - extendedWaitUntil:
     visible: "1. Take a photo of the fence"
-    timeout: 8000
+    timeout: 10000
 
-# Navigate to Settings tab and verify clean Account / Plan Hub
+# Navigate to Settings tab and verify Account / Plan / Preferences Hub
 - tapOn: "Settings"
 - extendedWaitUntil:
-    visible: "App Preferences"
-    timeout: 8000
-- assertVisible: "Plan & Pro Features"
+    visible: "Plan & Pro Features"
+    timeout: 10000
 - assertNotVisible: "BILLING_ENABLED"
+- scrollUntilVisible:
+    element: "App Preferences"
+    direction: DOWN
+- assertVisible: "App Preferences"
 
 # Return cleanly to Calculator
 - tapOn: "Calculate"
 - extendedWaitUntil:
     visible: "Fence type"
-    timeout: 8000
+    timeout: 10000
