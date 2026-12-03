@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Zaun-Planer</string>
+    <string name="title_activity_main">Zaun-Planer</string>
+    <string name="shortcut_new_estimate">Neue Kalkulation</string>
+    <string name="shortcut_new_estimate_long">Zaunkalkulation starten</string>
+    <string name="shortcut_saved_projects">Projekte</string>
+    <string name="shortcut_saved_projects_long">Gespeicherte Projekte öffnen</string>
+    <string name="shortcut_measure_photo">Foto messen</string>
+    <string name="shortcut_measure_photo_long">Zaunpfosten per Foto zählen</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="settings_language_title">Sprache</string>
+</resources>

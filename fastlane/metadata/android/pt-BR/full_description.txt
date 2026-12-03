@@ -1,0 +1,13 @@
+Fence Planner Pro é o calculador profissional e DIY definitivo para cinco tipos de cercas: madeira fechada, ripado, alambrado, vinil e mourão com réguas. Feito para operar offline no canteiro ou no quintal, sem cadastro obrigatório.
+
+Principais recursos e cálculos:
+- Cinco tipos de cerca: cálculos específicos para madeira fechada, ripado, alambrado, vinil e mourão com réguas.
+- Espaçamento e contagem exata de mourões: algoritmos precisos para linha, fim, canto e portão.
+- Profundidade de geada (50 estados): requisitos de fundação contra geada para instalações duráveis.
+- Cálculo de concreto: volume exato e sacos de concreto por furo conforme diâmetro e profundidade.
+- Lista de materiais com bitola real: tábuas e ferragens calculadas com largura real aparelhada.
+- Guia de preços e tabela própria: preços de referência editáveis com os valores do seu fornecedor.
+- Exportação profissional: orçamentos em PDF e lista de compras em CSV prontos para compartilhar.
+- Simulação e comparação: compare projetos lado a lado e simule alturas ou espaçamentos.
+- Contador de mourões por foto no aparelho: conte mourões pela câmera localmente.
+- Duas edições: FOSS 100% offline sem rastreadores ou edição Play com sincronização na nuvem e consultor IA opcionais.

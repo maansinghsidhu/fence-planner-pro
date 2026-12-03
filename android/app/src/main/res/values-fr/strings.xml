@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Planificateur Clôture</string>
+    <string name="title_activity_main">Planificateur Clôture</string>
+    <string name="shortcut_new_estimate">Nouveau devis</string>
+    <string name="shortcut_new_estimate_long">Démarrer un devis de clôture</string>
+    <string name="shortcut_saved_projects">Projets</string>
+    <string name="shortcut_saved_projects_long">Ouvrir les projets enregistrés</string>
+    <string name="shortcut_measure_photo">Mesurer photo</string>
+    <string name="shortcut_measure_photo_long">Compter les poteaux sur une photo</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="settings_language_title">Langue</string>
+</resources>

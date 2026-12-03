@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Perencana Pagar</string>
+    <string name="title_activity_main">Perencana Pagar</string>
+    <string name="shortcut_new_estimate">Estimasi baru</string>
+    <string name="shortcut_new_estimate_long">Mulai estimasi pagar</string>
+    <string name="shortcut_saved_projects">Proyek</string>
+    <string name="shortcut_saved_projects_long">Buka proyek pagar tersimpan</string>
+    <string name="shortcut_measure_photo">Ukur foto</string>
+    <string name="shortcut_measure_photo_long">Hitung tiang pagar dari foto</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="settings_language_title">Bahasa</string>
+</resources>

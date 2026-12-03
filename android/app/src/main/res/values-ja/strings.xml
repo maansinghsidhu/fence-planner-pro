@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">フェンスプランナー</string>
+    <string name="title_activity_main">フェンスプランナー</string>
+    <string name="shortcut_new_estimate">新規見積</string>
+    <string name="shortcut_new_estimate_long">フェンス見積を開始</string>
+    <string name="shortcut_saved_projects">案件一覧</string>
+    <string name="shortcut_saved_projects_long">保存した案件を開く</string>
+    <string name="shortcut_measure_photo">写真計測</string>
+    <string name="shortcut_measure_photo_long">写真から支柱本数を数える</string>
+    <string name="nav_settings">設定</string>
+    <string name="settings_language_title">言語</string>
+</resources>

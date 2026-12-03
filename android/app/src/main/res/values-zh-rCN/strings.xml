@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">围栏规划师</string>
+    <string name="title_activity_main">围栏规划师</string>
+    <string name="shortcut_new_estimate">新建估算</string>
+    <string name="shortcut_new_estimate_long">开始围栏工程估算</string>
+    <string name="shortcut_saved_projects">项目</string>
+    <string name="shortcut_saved_projects_long">打开已保存的围栏项目</string>
+    <string name="shortcut_measure_photo">拍照测量</string>
+    <string name="shortcut_measure_photo_long">从照片统计立柱数量</string>
+    <string name="nav_settings">设置</string>
+    <string name="settings_language_title">语言</string>
+</resources>

@@ -1,5 +1,6 @@
 import { formatInches, formatLength, formatVolume } from '@/engine'
 import type { HoleSpec } from '@/engine'
+import { useI18n } from '@/i18n'
 
 /**
  * Cross-section of a post hole. Not to a printed scale in the small view,
@@ -15,6 +16,7 @@ export function HoleDiagram({
   units: 'imperial' | 'metric'
   height?: number
 }) {
+  const { t } = useI18n()
   const width = 420
   const padTop = 30
   const padBottom = 54
@@ -34,13 +36,13 @@ export function HoleDiagram({
   const gradeY = baselineY - usableH
 
   return (
-    <div className="w-full">
+    <div className="w-full" dir="ltr">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full"
         data-testid="hole-diagram"
         role="img"
-        aria-label="Post hole cross-section diagram"
+        aria-label={t('holeDiagramAria')}
       >
         {/* soil */}
         <rect x="0" y={gradeY} width={width} height={height - gradeY} fill="#161a21" />
@@ -77,7 +79,7 @@ export function HoleDiagram({
         {/* grade line */}
         <line x1="0" y1={gradeY} x2={width} y2={gradeY} stroke="#3a424f" strokeWidth="2" />
         <text x="8" y={gradeY - 8} fill="#8b95a6" fontSize="12" fontWeight="600">
-          grade
+          {t('holeDiagramGrade')}
         </text>
 
         {/* hole width dimension */}
@@ -106,7 +108,7 @@ export function HoleDiagram({
           fontSize="13"
           fontWeight="600"
         >
-          {formatInches(hole.holeDiaIn, units)} hole
+          {t('holeDiagramHole', { size: formatInches(hole.holeDiaIn, units) })}
         </text>
 
         {/* depth dimension */}
@@ -136,23 +138,25 @@ export function HoleDiagram({
           fontWeight="600"
           transform={`rotate(-90 ${holeX - 32} ${baselineY - usableH / 2})`}
         >
-          {formatLength(hole.holeDepthIn / 12, units, { withUnit: false })} deep
+          {t('holeDiagramDeep', {
+            len: formatLength(hole.holeDepthIn / 12, units, { withUnit: false }),
+          })}
         </text>
 
         {/* legend */}
         <g transform={`translate(${width - 128}, 14)`}>
           <rect x="0" y="0" width="10" height="10" fill="#3a424f" />
           <text x="16" y="9" fill="#8b95a6" fontSize="11">
-            concrete
+            {t('holeDiagramConcrete')}
           </text>
           <rect x="0" y="16" width="10" height="10" fill="#8b95a6" opacity="0.75" />
           <text x="16" y="25" fill="#8b95a6" fontSize="11">
-            gravel
+            {t('holeDiagramGravel')}
           </text>
         </g>
 
         <text x={width - 128} y={height - 40} fill="#8b95a6" fontSize="11">
-          {formatVolume(hole.concreteFt3, units)} concrete per hole
+          {t('holeDiagramConcretePerHole', { vol: formatVolume(hole.concreteFt3, units) })}
         </text>
       </svg>
     </div>

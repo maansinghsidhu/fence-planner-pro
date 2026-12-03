@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { FenceResult } from '@/engine'
 import { formatLength } from '@/engine'
+import { useI18n } from '@/i18n'
 
 interface PostMark {
   ft: number
@@ -42,6 +43,7 @@ export function LayoutDiagram({
   result: FenceResult
   height?: number
 }) {
+  const { t } = useI18n()
   const units = result.input.units
   const marks = useMemo(() => postPositions(result), [result])
   const total = Math.max(result.layout.totalRunFt, 1)
@@ -63,13 +65,26 @@ export function LayoutDiagram({
     (s) => s.sections === 0 && s.lengthFt > 0 && s.fromPointId.includes('-near'),
   )
 
+  const legendLabel = (role: PostMark['role']) => {
+    switch (role) {
+      case 'line':
+        return t('legendLine')
+      case 'end':
+        return t('legendEnd')
+      case 'corner':
+        return t('legendCorner')
+      case 'gate':
+        return t('legendGate')
+    }
+  }
+
   return (
-    <div className="w-full">
+    <div className="w-full" dir="ltr">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full"
         role="img"
-        aria-label="Fence layout diagram showing post positions"
+        aria-label={t('layoutDiagramAria')}
       >
         {/* fence panel band */}
         <rect
@@ -138,9 +153,7 @@ export function LayoutDiagram({
                 strokeWidth={isBig ? 4 : 2}
                 strokeLinecap="round"
               />
-              {isBig && (
-                <circle cx={px} cy={baselineY - h - 7} r="5" fill={c} />
-              )}
+              {isBig && <circle cx={px} cy={baselineY - h - 7} r="5" fill={c} />}
             </g>
           )
         })}
@@ -171,9 +184,13 @@ export function LayoutDiagram({
           fontSize="13"
           fontWeight="600"
         >
-          {formatLength(result.layout.totalRunFt, units, { withUnit: false })} total run
+          {t('layoutDiagramTotalRun', {
+            len: formatLength(result.layout.totalRunFt, units, { withUnit: false }),
+          })}
           {result.layout.gateOpeningFt > 0
-            ? `  -  ${formatLength(result.layout.gateOpeningFt, units, { withUnit: false })} gates`
+            ? `  -  ${t('layoutDiagramGates', {
+                len: formatLength(result.layout.gateOpeningFt, units, { withUnit: false }),
+              })}`
             : ''}
         </text>
 
@@ -183,7 +200,7 @@ export function LayoutDiagram({
             <g key={role} transform={`translate(${i * 92}, 0)`}>
               <circle cx="5" cy="0" r="5" fill={ROLE_COLOR[role]} />
               <text x="15" y="4" fill="#8b95a6" fontSize="11">
-                {role === 'line' ? 'line' : role === 'end' ? 'end' : role}
+                {legendLabel(role)}
               </text>
             </g>
           ))}

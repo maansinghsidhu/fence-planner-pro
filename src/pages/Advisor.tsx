@@ -2,19 +2,11 @@ import { useRef, useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { useEntitlements } from '@/state/EntitlementContext'
+import { useI18n } from '@/i18n'
 import { buildContext, cloudAdvisor, normaliseAnswer } from '@/lib/ai'
 import type { AdvisorAnswer } from '@/lib/ai/types'
 import { formatLength, formatMoney, type FenceType } from '@/engine'
 import { Badge, Callout, Card } from '@/components/ui'
-
-/**
- * The AI advisor.
- *
- * The contractor describes a job in their own words and the advisor helps
- * them think it through, against the estimate already on screen. Nothing the
- * advisor says is a quote, and nothing is written into the calculator
- * without the contractor asking for it.
- */
 
 interface Turn {
   role: 'user' | 'assistant'
@@ -22,16 +14,11 @@ interface Turn {
   answer?: AdvisorAnswer
 }
 
-const STARTERS = [
-  '150ft of 6ft privacy fence, the ground slopes.',
-  '80ft of 4ft picket with a gate. How many posts?',
-  'Replacing 120ft of chain link, sandy soil.',
-]
-
 export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 'account') => void }) {
   const { flavor } = useAuth()
   const { input, result, applyPreset, update, updateLayout } = useCalc()
   const { entitlements, setTier } = useEntitlements()
+  const { t } = useI18n()
   const canUseAdvisor = flavor === 'play' && entitlements.cloudAI
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
@@ -39,6 +26,8 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  const starters = [t('advisorStarter1'), t('advisorStarter2'), t('advisorStarter3')]
 
   const send = async (question: string) => {
     const trimmed = question.trim()
@@ -48,7 +37,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
     setError(null)
     setApplied(null)
 
-    const history = turns.map((t) => ({ role: t.role, text: t.text }))
+    const history = turns.map((turn) => ({ role: turn.role, text: turn.text }))
     setTurns((prev) => [...prev, { role: 'user', text: trimmed }])
 
     try {
@@ -60,11 +49,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
       const answer = normaliseAnswer(raw)
       setTurns((prev) => [...prev, { role: 'assistant', text: answer.answer, answer }])
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : 'The advisor could not be reached. Check the connection and try again.',
-      )
+      setError(e instanceof Error ? e.message : t('advisorUnreachable'))
     } finally {
       setBusy(false)
       setText('')
@@ -72,26 +57,20 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
     }
   }
 
-  /**
-   * Write the advisor's recommendation into the calculator.
-   *
-   * It says what it changed, because the run length is one the contractor
-   * may have measured with a tape.
-   */
   const applyAdvice = (answer: AdvisorAnswer) => {
     const changed: string[] = []
 
     if (answer.recommendedFenceType) {
       applyPreset(answer.recommendedFenceType as FenceType)
-      changed.push('the fence type')
+      changed.push(t('advisorFieldType'))
     }
     if (answer.recommendedHeightFt > 0) {
       update({ heightFt: answer.recommendedHeightFt })
-      changed.push('the height')
+      changed.push(t('advisorFieldHeight'))
     }
     if (answer.recommendedSpacingFt > 0) {
       update({ spacingFt: answer.recommendedSpacingFt })
-      changed.push('the post spacing')
+      changed.push(t('advisorFieldSpacing'))
     }
     if (answer.estimatedRunFt > 0) {
       updateLayout({
@@ -99,83 +78,79 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
           i === 0 ? { ...s, lengthFt: answer.estimatedRunFt } : s,
         ),
       })
-      changed.push('the run length')
+      changed.push(t('advisorFieldRunLength'))
     }
 
     setApplied(
       changed.length
-        ? `Changed ${changed.join(', ')}. Check the estimate before you send it.`
-        : 'There was nothing in the answer to apply.',
+        ? t('advisorChangedMsg', { items: changed.join(', ') })
+        : t('advisorNothingToApply'),
     )
   }
 
-
   return (
     <div className="space-y-3">
-      <Card title="AI advisor">
+      <Card title={t('pageAdvisor')}>
         <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-ink-300">
-              Describe the job. The advisor reads it against the estimate on screen.
-            </p>
+          <p className="text-sm leading-relaxed text-ink-300">{t('advisorSubtitle')}</p>
 
           <div className="rounded-xl border border-ink-800 bg-ink-850 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">
-              The estimate it is reading
+              {t('advisorReadingHeader')}
             </p>
             <p className="mt-1 text-sm text-ink-100">
-              {formatLength(result.layout.totalRunFt, result.input.units)} of{' '}
-              {input.fenceType.replace('-', ' ')} at{' '}
-              {formatLength(result.input.heightFt, result.input.units)} high,{' '}
-              {result.layout.counts.total} posts, {result.concrete.bags} bags of concrete,{' '}
-              {formatMoney(result.cost.totalLow)} to {formatMoney(result.cost.totalHigh)}.
+              {t('advisorReadingSummary', {
+                len: formatLength(result.layout.totalRunFt, result.input.units),
+                type: input.fenceType.replace('-', ' '),
+                height: formatLength(result.input.heightFt, result.input.units),
+                posts: result.layout.counts.total,
+                bags: result.concrete.bags,
+                low: formatMoney(result.cost.totalLow),
+                high: formatMoney(result.cost.totalHigh),
+              })}
             </p>
           </div>
 
           {flavor === 'foss' ? (
-            <Callout tone="info" title="Unavailable in offline FOSS edition">
-              <p>
-                The AI advisor requires a cloud AI connection, which is excluded from the 100%
-                offline FOSS build. All local estimating, hole schedules, PDF quotes, What-If tables,
-                and Compare tools work offline.
-              </p>
+            <Callout tone="info" title={t('advisorFossTitle')}>
+              <p>{t('advisorFossBody')}</p>
             </Callout>
-          ) : !entitlements.cloudAI && (
-            <Callout tone="warn" title="AI Advisor is a Pro feature">
-              <p>
-                The on-device calculator, hole schedule, PDF quotes, What-If tables, and local
-                post counter all stay unlocked on Free.
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  data-testid="switch-pro-preview"
-                  onClick={() => setTier('pro')}
-                >
-                  Try Pro features
-                </button>
-                {onNavigate && (
+          ) : (
+            !entitlements.cloudAI && (
+              <Callout tone="warn" title={t('advisorProTitle')}>
+                <p>{t('advisorProBody')}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className="btn btn-ghost"
-                    onClick={() => onNavigate('subscription')}
+                    className="btn btn-primary"
+                    data-testid="switch-pro-preview"
+                    onClick={() => setTier('pro')}
                   >
-                    View plans
+                    {t('tryProFeaturesBtn')}
                   </button>
-                )}
-              </div>
-            </Callout>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => onNavigate('subscription')}
+                    >
+                      {t('viewPlansBtn')}
+                    </button>
+                  )}
+                </div>
+              </Callout>
+            )
           )}
 
           {turns.length === 0 && (
             <div className="space-y-2">
-              <p className="text-xs text-ink-400">Start with something like:</p>
-              {STARTERS.map((starter) => (
+              <p className="text-xs text-ink-400">{t('advisorStartPrompt')}</p>
+              {starters.map((starter) => (
                 <button
                   key={starter}
                   type="button"
                   disabled={!canUseAdvisor || busy}
-                  className="block w-full rounded-xl border border-ink-800 bg-ink-850 px-3 py-2 text-left text-xs leading-relaxed text-ink-300 hover:border-ink-700 disabled:opacity-45"
+                  className="block w-full rounded-xl border border-ink-800 bg-ink-850 px-3 py-2 text-start text-xs leading-relaxed text-ink-300 hover:border-ink-700 disabled:opacity-45"
                   onClick={() => void send(starter)}
                 >
                   {starter}
@@ -203,10 +178,10 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                     turn.answer.recommendedSpacingFt > 0 ||
                     turn.answer.estimatedRunFt > 0) && (
                     <Card
-                      title="What it suggests"
+                      title={t('advisorSuggestsTitle')}
                       action={
                         <Badge tone={turn.answer.confidence === 'high' ? 'good' : 'warn'}>
-                          {turn.answer.confidence} confidence
+                          {t('confidenceBadge', { level: turn.answer.confidence })}
                         </Badge>
                       }
                     >
@@ -214,7 +189,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                         <dl className="space-y-1.5 text-sm">
                           {turn.answer.recommendedFenceType && (
                             <div className="flex justify-between gap-4">
-                              <dt className="text-ink-400">Fence type</dt>
+                              <dt className="text-ink-400">{t('fenceTypeTitle')}</dt>
                               <dd className="font-medium text-ink-100">
                                 {turn.answer.recommendedFenceType.replace('-', ' ')}
                               </dd>
@@ -222,7 +197,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                           )}
                           {turn.answer.recommendedHeightFt > 0 && (
                             <div className="flex justify-between gap-4">
-                              <dt className="text-ink-400">Height</dt>
+                              <dt className="text-ink-400">{t('embedBasisHeight')}</dt>
                               <dd className="font-medium text-ink-100 tnum">
                                 {formatLength(turn.answer.recommendedHeightFt, input.units)}
                               </dd>
@@ -230,15 +205,17 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                           )}
                           {turn.answer.recommendedSpacingFt > 0 && (
                             <div className="flex justify-between gap-4">
-                              <dt className="text-ink-400">Post spacing</dt>
+                              <dt className="text-ink-400">{t('postSpacingLabel')}</dt>
                               <dd className="font-medium text-ink-100 tnum">
-                                {formatLength(turn.answer.recommendedSpacingFt, input.units)} on centre
+                                {t('onCentreFmt', {
+                                  len: formatLength(turn.answer.recommendedSpacingFt, input.units),
+                                })}
                               </dd>
                             </div>
                           )}
                           {turn.answer.estimatedRunFt > 0 && (
                             <div className="flex justify-between gap-4">
-                              <dt className="text-ink-400">Run length</dt>
+                              <dt className="text-ink-400">{t('runLengthLabel')}</dt>
                               <dd className="font-medium text-ink-100 tnum">
                                 {formatLength(turn.answer.estimatedRunFt, input.units)}
                               </dd>
@@ -250,14 +227,14 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                           className="btn btn-primary w-full"
                           onClick={() => applyAdvice(turn.answer as AdvisorAnswer)}
                         >
-                          Use this in the calculator
+                          {t('useInCalculatorBtn')}
                         </button>
                       </div>
                     </Card>
                   )}
 
                   {turn.answer.warnings.length > 0 && (
-                    <Callout tone="warn" title="Worth checking">
+                    <Callout tone="warn" title={t('worthCheckingTitle')}>
                       <ul className="mt-1 space-y-1">
                         {turn.answer.warnings.map((warning) => (
                           <li key={warning}>{warning}</li>
@@ -267,7 +244,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                   )}
 
                   {turn.answer.questionsToAsk.length > 0 && (
-                    <Callout tone="info" title="Ask the customer">
+                    <Callout tone="info" title={t('askCustomerTitle')}>
                       <ul className="mt-1 space-y-1">
                         {turn.answer.questionsToAsk.map((question) => (
                           <li key={question}>{question}</li>
@@ -283,9 +260,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
           {applied && <Callout tone="good">{applied}</Callout>}
           {error && <Callout tone="error">{error}</Callout>}
 
-          {busy && (
-            <p className="text-xs text-ink-400">Thinking it through...</p>
-          )}
+          {busy && <p className="text-xs text-ink-400">{t('thinkingThrough')}</p>}
 
           <form
             className="space-y-2"
@@ -296,13 +271,13 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
           >
             <div>
               <label className="label" htmlFor="advisor-question">
-                Describe the job
+                {t('describeJobLabel')}
               </label>
               <textarea
                 id="advisor-question"
                 className="field min-h-20"
                 disabled={!canUseAdvisor || busy}
-                placeholder="150ft of 6ft privacy fence along the back, on a slope."
+                placeholder={t('describeJobPlaceholder')}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -312,13 +287,11 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
               className="btn btn-primary w-full"
               disabled={!canUseAdvisor || busy || text.trim().length < 10}
             >
-              {busy ? 'Thinking it through...' : 'Ask the advisor'}
+              {busy ? t('thinkingThrough') : t('askAdvisorBtn')}
             </button>
           </form>
 
-          <p className="text-xs leading-relaxed text-ink-400">
-            A second opinion, not a quote. Check it against the site.
-          </p>
+          <p className="text-xs leading-relaxed text-ink-400">{t('advisorDisclaimer')}</p>
         </div>
       </Card>
 

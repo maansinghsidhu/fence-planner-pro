@@ -9,16 +9,17 @@ import { saveCloudProject } from '@/lib/projects'
 import { downloadBackupJson, restoreBackupPayload } from '@/lib/backup'
 import { triggerHaptic } from '@/lib/haptics'
 import type { Route } from '@/lib/router'
+import {
+  displayNameForLocaleTag,
+  SUPPORTED_LOCALES,
+  SYSTEM_DEFAULT_TAG,
+  useI18n,
+} from '@/i18n'
 import { BrandHero, ModalSheet, UserAvatar } from '@/components/BrandHero'
 import { Badge, Callout, Card, SegmentedControl, Toggle } from '@/components/ui'
 
 type LegalModal = 'privacy' | 'terms' | 'licenses' | null
 type DeleteStep = 'closed' | 'step1' | 'step2' | 'reauth'
-
-function formatSyncTime(ts: number | null): string {
-  if (!ts) return 'Not synced yet'
-  return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-}
 
 export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void }) {
   const {
@@ -53,6 +54,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
     resetPreferences,
   } = usePreferences()
   const { projects, syncState, load: syncProjectsNow } = useProjects()
+  const { t, intlLocale, selectedTag, setLocaleTag } = useI18n()
 
   const importInputRef = useRef<HTMLInputElement>(null)
 
@@ -70,8 +72,14 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const [reauthError, setReauthError] = useState<string | null>(null)
 
   const [showClearCacheDialog, setShowClearCacheDialog] = useState(false)
+  const [showLanguageDialog, setShowLanguageDialog] = useState(false)
   const [legalModal, setLegalModal] = useState<LegalModal>(null)
   const [devOpen, setDevOpen] = useState(false)
+
+  const formatSyncTime = (ts: number | null): string => {
+    if (!ts) return t('notSyncedYet')
+    return new Date(ts).toLocaleTimeString(intlLocale, { hour: 'numeric', minute: '2-digit' })
+  }
 
   const go = (route: Route) => {
     if (onNavigate) onNavigate(route)
@@ -87,9 +95,9 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
     try {
       await Promise.all([syncProjectsNow(), syncBookNow()])
       recordSynced()
-      setNotice('Projects and custom price book synced with the cloud.')
+      setNotice(t('syncedSuccessNotice'))
     } catch {
-      setError('Cloud sync could not reach the server. Local changes are safe on this device.')
+      setError(t('syncFailedErr'))
     } finally {
       setSyncingNow(false)
     }
@@ -102,9 +110,9 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
     try {
       await signOut()
       setShowLogoutDialog(false)
-      setNotice('Signed out. Your local projects and custom prices remain safely on this device.')
+      setNotice(t('signedOutNotice'))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign out.')
+      setError(err instanceof Error ? err.message : t('couldNotSignOutErr'))
     } finally {
       setLoggingOut(false)
     }
@@ -118,18 +126,14 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       await deleteAccount()
       setDeleteStep('closed')
       setReauthPassword('')
-      setNotice('Your account and synced cloud data have been permanently deleted.')
+      setNotice(t('accountDeletedNotice'))
     } catch (err) {
       if (err instanceof RecentLoginRequiredError) {
         setDeleteStep('reauth')
-        setReauthError(
-          fromReauth
-            ? 'Verification did not refresh your session. Try verifying again or log out and sign back in.'
-            : null,
-        )
+        setReauthError(fromReauth ? t('reauthRetryErr') : null)
       } else {
         setDeleteStep('closed')
-        setError(err instanceof Error ? err.message : 'Could not delete your account.')
+        setError(err instanceof Error ? err.message : t('couldNotDeleteAccountErr'))
       }
     } finally {
       setDeleting(false)
@@ -142,7 +146,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
     try {
       if (method === 'password') {
         if (!reauthPassword) {
-          setReauthError('Enter your password to verify your identity.')
+          setReauthError(t('enterPasswordVerifyErr'))
           setReauthBusy(false)
           return
         }
@@ -152,7 +156,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       }
       await executeAccountDeletion(true)
     } catch (err) {
-      setReauthError(err instanceof Error ? err.message : 'Identity verification failed.')
+      setReauthError(err instanceof Error ? err.message : t('identityVerifyFailedErr'))
     } finally {
       setReauthBusy(false)
     }
@@ -161,7 +165,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const handleExportBackup = () => {
     triggerHaptic(hapticsEnabled)
     const file = downloadBackupJson(input)
-    setNotice(`Exported backup to ${file}.`)
+    setNotice(t('exportedBackupNotice', { file }))
   }
 
   const handleImportBackup = async (file: File | undefined) => {
@@ -176,11 +180,14 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
         await Promise.allSettled(res.projects.map((p) => saveCloudProject(user.uid, p)))
       }
       setNotice(
-        `Restored ${res.importedProjects} project(s) and ${res.importedPrices} custom price(s).`,
+        t('restoredBackupNotice', {
+          projects: res.importedProjects,
+          prices: res.importedPrices,
+        }),
       )
       await syncProjectsNow()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not import that backup file.')
+      setError(err instanceof Error ? err.message : t('couldNotImportBackupErr'))
     } finally {
       if (importInputRef.current) importInputRef.current.value = ''
     }
@@ -188,12 +195,11 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
 
   const handleShareApp = async () => {
     triggerHaptic(hapticsEnabled)
-    const shareText =
-      'Fence Planner Pro — post spacing, frost-depth holes, concrete bags, and material quotes.'
+    const shareText = t('shareAppText')
     const shareUrl = 'https://play.google.com/store/apps/details?id=app.fenceplanner.pro'
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'Fence Planner Pro', text: shareText, url: shareUrl })
+        await navigator.share({ title: t('appNameFull'), text: shareText, url: shareUrl })
         return
       } catch {
         /* fall through to clipboard */
@@ -201,21 +207,22 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
     }
     try {
       await navigator.clipboard?.writeText(`${shareText} ${shareUrl}`)
-      setNotice('App link copied to clipboard.')
+      setNotice(t('appLinkCopiedNotice'))
     } catch {
-      setNotice('Share Fence Planner Pro: https://fence-planner.web.app')
+      setNotice(t('shareFallbackNotice'))
     }
   }
 
   const handleClearCache = () => {
     resetPreferences()
     setShowClearCacheDialog(false)
-    setNotice('App preferences reset. Your saved fence projects were kept safe.')
+    setNotice(t('prefsResetNotice'))
   }
 
   const hasPasswordProvider =
     user?.providerIds.includes('password') || (user?.providerIds.length ?? 0) === 0
   const hasGoogleProvider = user?.providerIds.includes('google.com')
+  const currentLanguageLabel = displayNameForLocaleTag(selectedTag, t('languageSystemDefault'))
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -229,25 +236,25 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       {/* 1. Account & Cloud Sync */}
       {flavor === 'foss' ? (
         <BrandHero
-          eyebrow="Offline & Open-Source Build"
-          title="Local-first privacy"
-          subtitle="All projects, custom prices, PDF quotes, and photo post counts stay exclusively on this device with zero cloud trackers."
-          badge={<Badge tone="good">FOSS Edition</Badge>}
+          eyebrow={t('fossAccountEyebrow')}
+          title={t('fossAccountTitle')}
+          subtitle={t('fossAccountSub')}
+          badge={<Badge tone="good">{t('fossEditionBadge')}</Badge>}
         />
       ) : loading ? (
-        <Card title="Account & Cloud Sync">
-          <p className="text-sm text-ink-400">Checking account status...</p>
+        <Card title={t('accountCloudSyncTitle')}>
+          <p className="text-sm text-ink-400">{t('checkingAccountStatus')}</p>
         </Card>
       ) : user ? (
         <Card
-          title="Account & Cloud Sync"
+          title={t('accountCloudSyncTitle')}
           action={
             <Badge tone={syncState === 'error' ? 'warn' : 'good'}>
               {syncingNow || syncState === 'syncing'
-                ? 'Syncing...'
+                ? t('syncStatusSyncing')
                 : syncState === 'error'
-                  ? 'Offline'
-                  : 'Synced'}
+                  ? t('syncStatusOffline')
+                  : t('syncStatusSynced')}
             </Badge>
           }
         >
@@ -256,12 +263,15 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               <UserAvatar name={user.displayName} email={user.email} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-ink-100">
-                  {user.displayName || 'Fence Planner Account'}
+                  {user.displayName || t('defaultAccountName')}
                 </p>
                 <p className="truncate text-xs text-ink-400">{user.email}</p>
                 <p className="mt-0.5 text-[11px] text-ink-400">
-                  Last synced: {formatSyncTime(lastSyncedAt)} • {projects.length} project(s) •{' '}
-                  {overrideCount} custom price(s)
+                  {t('accountStatsLine', {
+                    time: formatSyncTime(lastSyncedAt),
+                    projects: projects.length,
+                    prices: overrideCount,
+                  })}
                 </p>
               </div>
             </div>
@@ -273,7 +283,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 disabled={syncingNow || !isFirebaseConfigured}
                 onClick={() => void handleSyncNow()}
               >
-                {syncingNow ? 'Syncing...' : 'Sync now'}
+                {syncingNow ? t('syncStatusSyncing') : t('syncNowBtn')}
               </button>
               <button
                 type="button"
@@ -281,7 +291,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 className="btn btn-ghost min-h-11 w-full"
                 onClick={() => setShowLogoutDialog(true)}
               >
-                Log out
+                {t('logOutBtn')}
               </button>
             </div>
 
@@ -295,21 +305,18 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                   setDeleteStep('step1')
                 }}
               >
-                Delete account
+                {t('deleteAccountBtn')}
               </button>
             </div>
           </div>
         </Card>
       ) : (
         <Card
-          title="Account & Cloud Sync"
-          action={<Badge tone="neutral">Offline mode</Badge>}
+          title={t('accountCloudSyncTitle')}
+          action={<Badge tone="neutral">{t('offlineModeBadge')}</Badge>}
         >
           <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-ink-300">
-              Sign in optionally to back up your fence projects and custom supplier price book
-              across devices. No account is ever required to estimate or export PDF quotes.
-            </p>
+            <p className="text-sm leading-relaxed text-ink-300">{t('accountOfflineSignInBody')}</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -317,7 +324,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 className="btn btn-primary min-h-12 flex-1"
                 onClick={() => go('login')}
               >
-                Sign in / Create account
+                {t('signInOrCreateBtn')}
               </button>
             </div>
           </div>
@@ -326,20 +333,20 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
 
       {/* 2. Subscription & Plan Management */}
       <Card
-        title="Plan & Pro Features"
+        title={t('planAndProTitle')}
         action={
           <Badge tone={tier === 'pro' ? 'good' : 'neutral'}>
-            {tier === 'pro' ? 'Pro' : 'Free'}
+            {tier === 'pro' ? t('tierPro') : t('tierFree')}
           </Badge>
         }
       >
         <div className="space-y-3">
           <p className="text-sm leading-relaxed text-ink-300">
             {flavor === 'foss'
-              ? 'All on-device estimating, hole schedules, PDF quotes, and local projects are unlocked in the FOSS edition.'
+              ? t('planFossDesc')
               : tier === 'pro'
-                ? 'Pro features are active: cloud sync, AI job advisor, and cloud photo fallback are unlocked alongside all core estimating tools.'
-                : 'Core estimating, PDF quotes, What-If tables, and on-device photo counting are unlocked. Upgrade to add cloud sync and AI features.'}
+                ? t('planProDesc')
+                : t('planFreeDesc')}
           </p>
           <button
             type="button"
@@ -347,59 +354,79 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             className="btn btn-ghost min-h-11 w-full"
             onClick={() => go('subscription')}
           >
-            {flavor === 'foss' ? 'View included features' : 'Manage plan & Pro features'}
+            {flavor === 'foss' ? t('viewIncludedFeaturesBtn') : t('managePlanBtn')}
           </button>
         </div>
       </Card>
 
       {/* 3. App Preferences */}
-      <Card title="App Preferences">
+      <Card title={t('appPreferencesTitle')}>
         <div className="space-y-4">
           <SegmentedControl
-            label="Theme"
+            label={t('themeLabel')}
             value={theme}
             onChange={(v: ThemeMode) => {
               triggerHaptic(hapticsEnabled)
               setTheme(v)
             }}
             options={[
-              { value: 'system', label: 'System' },
-              { value: 'dark', label: 'Dark' },
-              { value: 'light', label: 'Light' },
+              { value: 'system', label: t('themeSystem') },
+              { value: 'dark', label: t('themeDark') },
+              { value: 'light', label: t('themeLight') },
             ]}
           />
 
+          {/* Language Selector Row */}
+          <div>
+            <span className="label">{t('languageLabel')}</span>
+            <button
+              type="button"
+              data-testid="language-selector"
+              onClick={() => {
+                triggerHaptic(hapticsEnabled)
+                setShowLanguageDialog(true)
+              }}
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-ink-700 bg-ink-850 px-3.5 py-2.5 text-start transition-colors hover:border-ink-600"
+            >
+              <span className="text-sm font-medium text-ink-100">{currentLanguageLabel}</span>
+              <span className="text-xs font-semibold text-timber-400">
+                {selectedTag || 'Auto'}
+              </span>
+            </button>
+            <p className="mt-1 text-xs leading-relaxed text-ink-400">{t('languagePickerHint')}</p>
+          </div>
+
           <SegmentedControl
-            label="Measurement units"
+            label={t('measurementUnitsLabel')}
             value={input.units}
             onChange={(u) => {
               triggerHaptic(hapticsEnabled)
               setUnits(u)
             }}
             options={[
-              { value: 'imperial', label: 'Imperial (ft/in)' },
-              { value: 'metric', label: 'Metric (m/mm)' },
+              { value: 'imperial', label: t('unitsImperialOpt') },
+              { value: 'metric', label: t('unitsMetricOpt') },
             ]}
           />
 
           <SegmentedControl
-            label="Default concrete bag size"
+            label={t('defaultConcreteBagLabel')}
             value={String(input.concreteBagLb) as '40' | '50' | '60' | '80'}
             onChange={(v) => {
               triggerHaptic(hapticsEnabled)
               update({ concreteBagLb: Number(v) as 40 | 50 | 60 | 80 })
             }}
             options={[
-              { value: '40', label: '40 lb' },
-              { value: '50', label: '50 lb' },
-              { value: '60', label: '60 lb' },
-              { value: '80', label: '80 lb' },
+              { value: '40', label: t('bag40Opt') },
+              { value: '50', label: t('bag50Opt') },
+              { value: '60', label: t('bag60Opt') },
+              { value: '80', label: t('bag80Opt') },
             ]}
           />
 
           <Toggle
-            label="Include labour in estimates"
-            hint="Adds installation labour range alongside material costs."
+            label={t('includeLabourInEstimatesLabel')}
+            hint={t('includeLabourInEstimatesHint')}
             checked={includeLabor}
             onChange={(v) => {
               triggerHaptic(hapticsEnabled)
@@ -408,8 +435,8 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
           />
 
           <Toggle
-            label="Tactile haptics"
-            hint="Subtle vibration feedback when switching presets or saving quotes."
+            label={t('tactileHapticsLabel')}
+            hint={t('tactileHapticsHint')}
             checked={hapticsEnabled}
             onChange={(v) => setHapticsEnabled(v)}
           />
@@ -417,7 +444,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       </Card>
 
       {/* 4. Data & Privacy */}
-      <Card title="Data & Privacy">
+      <Card title={t('dataAndPrivacyTitle')}>
         <div className="space-y-2.5">
           <input
             ref={importInputRef}
@@ -432,14 +459,14 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               className="btn btn-ghost min-h-11 w-full"
               onClick={handleExportBackup}
             >
-              Export JSON backup
+              {t('exportJsonBtn')}
             </button>
             <button
               type="button"
               className="btn btn-ghost min-h-11 w-full"
               onClick={() => importInputRef.current?.click()}
             >
-              Import JSON backup
+              {t('importJsonBtn')}
             </button>
           </div>
           <button
@@ -447,7 +474,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             className="btn btn-ghost min-h-11 w-full"
             onClick={() => setShowClearCacheDialog(true)}
           >
-            Reset app preferences
+            {t('resetPrefsBtn')}
           </button>
           <div className="grid gap-2 pt-1 sm:grid-cols-2">
             <button
@@ -455,21 +482,21 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               className="btn btn-ghost min-h-11 w-full text-xs"
               onClick={() => setLegalModal('privacy')}
             >
-              Privacy Policy
+              {t('legalPrivacyTitle')}
             </button>
             <button
               type="button"
               className="btn btn-ghost min-h-11 w-full text-xs"
               onClick={() => setLegalModal('terms')}
             >
-              Terms of Service
+              {t('legalTermsTitle')}
             </button>
           </div>
         </div>
       </Card>
 
       {/* 5. About & Growth */}
-      <Card title="About & Support">
+      <Card title={t('aboutAndSupportTitle')}>
         <div className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2">
             <a
@@ -478,14 +505,14 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               rel="noreferrer"
               className="btn btn-ghost min-h-11 w-full text-center"
             >
-              Rate Fence Planner Pro
+              {t('rateAppBtn')}
             </a>
             <button
               type="button"
               className="btn btn-ghost min-h-11 w-full"
               onClick={() => void handleShareApp()}
             >
-              Share app
+              {t('shareAppBtn')}
             </button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -495,18 +522,20 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               rel={flavor === 'foss' ? 'noreferrer' : undefined}
               className="btn btn-ghost min-h-11 w-full text-center"
             >
-              Send feedback
+              {t('sendFeedbackBtn')}
             </a>
             <button
               type="button"
               className="btn btn-ghost min-h-11 w-full"
               onClick={() => setLegalModal('licenses')}
             >
-              Open-source licenses
+              {t('openSourceLicensesBtn')}
             </button>
           </div>
           <p className="text-center text-xs text-ink-400">
-            Fence Planner Pro v1.0.0 ({flavor === 'foss' ? 'FOSS Offline Edition' : 'Google Play Edition'})
+            {t('versionLine', {
+              edition: flavor === 'foss' ? t('editionFoss') : t('editionPlay'),
+            })}
           </p>
         </div>
       </Card>
@@ -519,29 +548,26 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             data-testid="developer-preview-toggle"
             aria-expanded={devOpen}
             onClick={() => setDevOpen((v) => !v)}
-            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-start"
           >
             <span className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-              Developer & Plan Preview
+              {t('devPreviewTitle')}
             </span>
-            <span className="text-xs text-ink-400">{devOpen ? 'Hide' : 'Show'}</span>
+            <span className="text-xs text-ink-400">{devOpen ? t('hideBtn') : t('showBtn')}</span>
           </button>
           {devOpen && (
             <div className="space-y-3 border-t border-ink-800 p-4">
-              <p className="text-xs leading-relaxed text-ink-300">
-                Preview Free vs Pro feature gating locally on this device before Play Billing is
-                enabled.
-              </p>
+              <p className="text-xs leading-relaxed text-ink-300">{t('devPreviewDesc')}</p>
               <SegmentedControl
-                label="Preview mode"
+                label={t('previewModeLabel')}
                 value={tier}
                 onChange={(next) => {
                   triggerHaptic(hapticsEnabled)
                   setTier(next)
                 }}
                 options={[
-                  { value: 'pro', label: 'Pro' },
-                  { value: 'free', label: 'Free' },
+                  { value: 'pro', label: t('tierPro') },
+                  { value: 'free', label: t('tierFree') },
                 ]}
               />
             </div>
@@ -549,17 +575,68 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
         </Card>
       )}
 
+      {/* Language Picker Dialog */}
+      <ModalSheet
+        open={showLanguageDialog}
+        title={t('languageLabel')}
+        onClose={() => setShowLanguageDialog(false)}
+      >
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            data-testid="language-option-system"
+            onClick={() => {
+              triggerHaptic(hapticsEnabled)
+              setLocaleTag(SYSTEM_DEFAULT_TAG)
+              setShowLanguageDialog(false)
+            }}
+            className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-colors ${
+              selectedTag === SYSTEM_DEFAULT_TAG
+                ? 'border-timber-500 bg-timber-500/12 text-ink-100'
+                : 'border-ink-800 bg-ink-850 text-ink-200 hover:border-ink-700'
+            }`}
+          >
+            <span className="text-sm font-semibold">{t('languageSystemDefault')}</span>
+            {selectedTag === SYSTEM_DEFAULT_TAG && <Badge tone="good">Auto</Badge>}
+          </button>
+
+          {SUPPORTED_LOCALES.map((loc) => {
+            const active = selectedTag === loc.tag
+            return (
+              <button
+                key={loc.tag}
+                type="button"
+                data-testid={`language-option-${loc.tag}`}
+                onClick={() => {
+                  triggerHaptic(hapticsEnabled)
+                  setLocaleTag(loc.tag)
+                  setShowLanguageDialog(false)
+                }}
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-colors ${
+                  active
+                    ? 'border-timber-500 bg-timber-500/12 text-ink-100'
+                    : 'border-ink-800 bg-ink-850 text-ink-200 hover:border-ink-700'
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{loc.nativeName}</span>
+                  <span className="block text-[11px] text-ink-400">{loc.englishName}</span>
+                </span>
+                <span className="text-xs font-mono text-ink-400">{loc.tag}</span>
+              </button>
+            )
+          })}
+        </div>
+      </ModalSheet>
+
       {/* Logout Confirmation Modal */}
       <ModalSheet
         open={showLogoutDialog}
-        title="Log out of cloud account?"
+        title={t('logoutDialogTitle')}
         onClose={() => !loggingOut && setShowLogoutDialog(false)}
       >
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-ink-200">
-            Your saved fence projects and custom price book on this device will stay safe. Cloud
-            sync will pause until you sign back in.
-          </p>
+          <p className="text-sm leading-relaxed text-ink-200">{t('logoutDialogBody')}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -567,7 +644,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               disabled={loggingOut}
               onClick={() => setShowLogoutDialog(false)}
             >
-              Cancel
+              {t('cancelBtn')}
             </button>
             <button
               type="button"
@@ -576,7 +653,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               disabled={loggingOut}
               onClick={() => void handleConfirmLogout()}
             >
-              {loggingOut ? 'Signing out...' : 'Log out'}
+              {loggingOut ? t('signingOutBtn') : t('logOutBtn')}
             </button>
           </div>
         </div>
@@ -587,19 +664,17 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
         open={deleteStep !== 'closed'}
         title={
           deleteStep === 'reauth'
-            ? 'Verify your identity'
+            ? t('verifyIdentityTitle')
             : deleteStep === 'step2'
-              ? 'Final confirmation'
-              : 'Delete account permanently?'
+              ? t('finalConfirmationTitle')
+              : t('deleteAccountTitle')
         }
         onClose={() => !deleting && !reauthBusy && setDeleteStep('closed')}
       >
         {deleteStep === 'step1' && (
           <div className="space-y-4">
-            <Callout tone="warn" title="Permanent cloud deletion">
-              Deleting your account permanently removes your cloud profile, synced cloud projects,
-              and synced price book from Firebase. Projects saved locally on this device remain
-              until you delete them.
+            <Callout tone="warn" title={t('permanentCloudDeletionTitle')}>
+              {t('deleteStep1Body')}
             </Callout>
             <div className="flex flex-wrap gap-2">
               <button
@@ -607,7 +682,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 className="btn btn-ghost min-h-11 flex-1"
                 onClick={() => setDeleteStep('closed')}
               >
-                Keep account
+                {t('keepAccountBtn')}
               </button>
               <button
                 type="button"
@@ -615,7 +690,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 className="btn btn-ghost min-h-11 flex-1 border-alert-600/50 text-alert-400"
                 onClick={() => setDeleteStep('step2')}
               >
-                Continue
+                {t('continueBtn')}
               </button>
             </div>
           </div>
@@ -624,8 +699,9 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
         {deleteStep === 'step2' && (
           <div className="space-y-4">
             <p className="text-sm leading-relaxed text-ink-200">
-              Confirm permanent deletion of <strong>{user?.email}</strong>. This action cannot be
-              undone.
+              {t('deleteStep2BodyPrefix')}
+              <strong>{user?.email}</strong>
+              {t('deleteStep2BodySuffix')}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -634,7 +710,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 disabled={deleting}
                 onClick={() => setDeleteStep('closed')}
               >
-                Cancel
+                {t('cancelBtn')}
               </button>
               <button
                 type="button"
@@ -643,7 +719,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 disabled={deleting}
                 onClick={() => void executeAccountDeletion()}
               >
-                {deleting ? 'Deleting...' : 'Yes, delete permanently'}
+                {deleting ? t('deletingBtn') : t('yesDeleteBtn')}
               </button>
             </div>
           </div>
@@ -651,9 +727,8 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
 
         {deleteStep === 'reauth' && (
           <div className="space-y-4">
-            <Callout tone="info" title="Recent sign-in required">
-              For your security, please verify your sign-in before your cloud data and account are
-              deleted. No cloud data has been deleted yet.
+            <Callout tone="info" title={t('recentSignInTitle')}>
+              {t('recentSignInBody')}
             </Callout>
 
             {hasGoogleProvider && (
@@ -663,7 +738,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                 disabled={reauthBusy || deleting}
                 onClick={() => void handleReauthAndDelete('google')}
               >
-                {reauthBusy ? 'Verifying...' : 'Verify with Google & Delete'}
+                {reauthBusy ? t('verifyingBtn') : t('verifyWithGoogleBtn')}
               </button>
             )}
 
@@ -671,7 +746,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               <div className="space-y-2.5">
                 <div>
                   <label className="label" htmlFor="reauth-password">
-                    Confirm your password
+                    {t('confirmPasswordLabel')}
                   </label>
                   <input
                     id="reauth-password"
@@ -689,7 +764,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
                   disabled={reauthBusy || deleting}
                   onClick={() => void handleReauthAndDelete('password')}
                 >
-                  {reauthBusy || deleting ? 'Verifying & deleting...' : 'Verify & delete account'}
+                  {reauthBusy || deleting ? t('verifyingDeletingBtn') : t('verifyDeleteBtn')}
                 </button>
               </div>
             )}
@@ -702,7 +777,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               disabled={reauthBusy || deleting}
               onClick={() => setDeleteStep('closed')}
             >
-              Cancel
+              {t('cancelBtn')}
             </button>
           </div>
         )}
@@ -711,28 +786,25 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       {/* Reset Preferences Modal */}
       <ModalSheet
         open={showClearCacheDialog}
-        title="Reset app preferences?"
+        title={t('resetPrefsDialogTitle')}
         onClose={() => setShowClearCacheDialog(false)}
       >
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-ink-200">
-            Resets theme and haptic preferences back to defaults. Your saved projects and custom
-            price book stay untouched.
-          </p>
+          <p className="text-sm leading-relaxed text-ink-200">{t('resetPrefsDialogBody')}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="btn btn-ghost min-h-11 flex-1"
               onClick={() => setShowClearCacheDialog(false)}
             >
-              Cancel
+              {t('cancelBtn')}
             </button>
             <button
               type="button"
               className="btn btn-primary min-h-11 flex-1"
               onClick={handleClearCache}
             >
-              Reset preferences
+              {t('resetPreferencesBtn')}
             </button>
           </div>
         </div>
@@ -743,56 +815,48 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
         open={legalModal !== null}
         title={
           legalModal === 'privacy'
-            ? 'Privacy Policy'
+            ? t('legalPrivacyTitle')
             : legalModal === 'terms'
-              ? 'Terms of Service'
-              : 'Open-Source Licenses'
+              ? t('legalTermsTitle')
+              : t('legalLicensesTitle')
         }
         onClose={() => setLegalModal(null)}
       >
         {legalModal === 'privacy' && (
           <div className="space-y-3 text-xs leading-relaxed text-ink-200">
             <p>
-              <strong>Local-first calculator:</strong> All fence post spacing, hole schedules,
-              concrete calculations, PDF quotes, and local projects run on your device.
+              <strong>{t('privacyDetail1Label')}</strong> {t('privacyDetail1Body')}
             </p>
             <p>
-              <strong>Optional Cloud Sync (Play edition):</strong> When you sign in, only your
-              email, display name, saved projects, and price book overrides are stored in an
-              isolated Firebase database dedicated solely to Fence Planner Pro.
+              <strong>{t('privacyDetail2Label')}</strong> {t('privacyDetail2Body')}
             </p>
             <p>
-              <strong>Photos & AI:</strong> On-device post counting never leaves your phone. Cloud
-              AI features send only the prompt or scaled photo for that single request.
+              <strong>{t('privacyDetail3Label')}</strong> {t('privacyDetail3Body')}
             </p>
             <p>
-              <strong>Account deletion:</strong> Delete your account and cloud data anytime from{' '}
-              <strong>Account &amp; Cloud Sync → Delete account</strong>.
+              <strong>{t('privacyDetail4Label')}</strong> {t('privacyDetail4BodyPrefix')}
+              <strong>{t('privacyDetail4BodyPath')}</strong>.
             </p>
           </div>
         )}
         {legalModal === 'terms' && (
           <div className="space-y-3 text-xs leading-relaxed text-ink-200">
             <p>
-              <strong>Field estimating guide:</strong> Fence Planner Pro provides material,
-              post-hole, frost-depth, and budget estimates based on standard building practices and
-              dated price guides. Always verify local building codes, property lines, utility
-              locates (811), and supplier quotes before digging or ordering.
+              <strong>{t('termsDetail1Label')}</strong> {t('termsDetail1Body')}
             </p>
             <p>
-              <strong>Your data:</strong> You retain full ownership of all estimates, quotes, and
-              custom pricing you enter.
+              <strong>{t('termsDetail2Label')}</strong> {t('termsDetail2Body')}
             </p>
           </div>
         )}
         {legalModal === 'licenses' && (
           <div className="space-y-2 text-xs leading-relaxed text-ink-200">
-            <p>Fence Planner Pro is open-source software licensed under the MIT License.</p>
-            <ul className="list-disc space-y-1 pl-4 text-ink-300">
-              <li>React & React DOM (MIT)</li>
-              <li>Capacitor Core & Android (MIT)</li>
+            <p>{t('licensesIntro')}</p>
+            <ul className="list-disc space-y-1 ps-4 text-ink-300">
+              <li>React &amp; React DOM (MIT)</li>
+              <li>Capacitor Core &amp; Android (MIT)</li>
               <li>Tailwind CSS (MIT)</li>
-              <li>jsPDF & jsPDF-AutoTable (MIT)</li>
+              <li>jsPDF &amp; jsPDF-AutoTable (MIT)</li>
             </ul>
           </div>
         )}

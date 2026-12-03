@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Çit Planlayıcı</string>
+    <string name="title_activity_main">Çit Planlayıcı</string>
+    <string name="shortcut_new_estimate">Yeni hesap</string>
+    <string name="shortcut_new_estimate_long">Çit maliyeti hesapla</string>
+    <string name="shortcut_saved_projects">Projeler</string>
+    <string name="shortcut_saved_projects_long">Kayıtlı projeleri aç</string>
+    <string name="shortcut_measure_photo">Fotoğraftan ölç</string>
+    <string name="shortcut_measure_photo_long">Fotoğraftan direk say</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="settings_language_title">Dil</string>
+</resources>

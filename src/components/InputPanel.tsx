@@ -16,6 +16,8 @@ import {
 import { FENCE_PRESETS } from '@/data/presets'
 import { US_FROST_DEPTHS } from '@/data/frost'
 import { useCalc } from '@/state/CalcContext'
+import { useI18n } from '@/i18n'
+import { presetBlurb, presetLabel } from '@/i18n/engineDisplay'
 import {
   Badge,
   Callout,
@@ -46,7 +48,7 @@ function Section({
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start"
         aria-expanded={open}
       >
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-100">
@@ -75,6 +77,7 @@ let idSeq = 0
 
 export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }) {
   const { input, update, updateLayout, applyPreset, includeLabor, setIncludeLabor } = useCalc()
+  const { t } = useI18n()
   const units = input.units
 
   const [open, setOpen] = useState<Record<string, boolean>>({
@@ -153,7 +156,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
   return (
     <div className="space-y-3">
       {/* ---- fence type ---- */}
-      <Card title="Fence type">
+      <Card title={t('fenceTypeTitle')}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {FENCE_PRESETS.map((p) => {
             const active = input.fenceType === p.id
@@ -164,7 +167,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 onClick={() => applyPreset(p.id)}
                 aria-pressed={active}
                 data-testid={`preset-${p.id}`}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                className={`rounded-xl border px-3 py-2.5 text-start transition-colors ${
                   active
                     ? 'border-timber-500 bg-timber-500/12'
                     : 'border-ink-700 bg-ink-850 hover:border-ink-600'
@@ -173,9 +176,11 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 <span
                   className={`block text-sm font-semibold ${active ? 'text-timber-400' : 'text-ink-100'}`}
                 >
-                  {p.label}
+                  {presetLabel(p.id, t)}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-ink-400">{p.blurb}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-ink-400">
+                  {presetBlurb(p.id, t)}
+                </span>
               </button>
             )
           })}
@@ -184,12 +189,12 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
 
       {/* ---- layout ---- */}
       <Section
-        title="Fence runs"
+        title={t('fenceRunsTitle')}
         open={open.layout}
         onToggle={() => toggle('layout')}
         badge={
           input.layout.segments.length > 1 ? (
-            <Badge tone="good">{input.layout.segments.length} runs</Badge>
+            <Badge tone="good">{t('runsBadge', { count: input.layout.segments.length })}</Badge>
           ) : undefined
         }
       >
@@ -198,7 +203,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
             <div key={seg.id} className="space-y-3 rounded-xl border border-ink-800 bg-ink-850/60 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-                  Run {i + 1}
+                  {t('runTitle', { num: i + 1 })}
                 </span>
                 {input.layout.segments.length > 1 && (
                   <button
@@ -206,14 +211,14 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                     onClick={() => removeRun(i)}
                     className="text-xs font-medium text-alert-400 hover:underline"
                   >
-                    Remove
+                    {t('removeBtn')}
                   </button>
                 )}
               </div>
 
               <LengthField
                 id={`run-length-${i}`}
-                label="Run length"
+                label={t('runLengthLabel')}
                 canonicalFt={seg.lengthFt}
                 units={units}
                 onChange={(ft) => updateRun(i, { lengthFt: ft })}
@@ -223,20 +228,22 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
               {seg.gates.map((g, gi) => (
                 <div key={g.id} className="rounded-lg border border-ink-700 bg-ink-900 p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-ink-300">Gate {gi + 1}</span>
+                    <span className="text-xs font-semibold text-ink-300">
+                      {t('gateTitle', { num: gi + 1 })}
+                    </span>
                     <button
                       type="button"
                       onClick={() => removeGate(i, gi)}
                       data-testid={`remove-gate-${i}-${gi}`}
                       className="text-xs font-medium text-alert-400 hover:underline"
                     >
-                      Remove
+                      {t('removeBtn')}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <LengthField
                       id={`gate-width-${i}-${gi}`}
-                      label="Opening"
+                      label={t('gateOpeningLabel')}
                       canonicalFt={g.widthFt}
                       units={units}
                       onChange={(ft) => updateGate(i, gi, { widthFt: ft })}
@@ -244,7 +251,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                     />
                     <LengthField
                       id={`gate-offset-${i}-${gi}`}
-                      label="Position"
+                      label={t('gatePositionLabel')}
                       canonicalFt={g.offsetFt}
                       units={units}
                       onChange={(ft) => updateGate(i, gi, { offsetFt: ft })}
@@ -260,34 +267,31 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 data-testid={i === 0 ? 'add-gate' : `add-gate-${i}`}
                 className="btn btn-ghost w-full"
               >
-                + Add gate opening
+                {t('addGateBtn')}
               </button>
             </div>
           ))}
 
           <button type="button" onClick={addRun} className="btn btn-ghost w-full">
-            + Add a run (creates a corner post)
+            {t('addRunBtn')}
           </button>
 
           <Toggle
-            label="Closed perimeter"
+            label={t('closedPerimeterLabel')}
             checked={input.layout.closedLoop}
             onChange={(v) => updateLayout({ closedLoop: v })}
-            hint="No end posts on a closed run."
+            hint={t('closedPerimeterHint')}
           />
 
-          <Callout tone="info">
-            A gate opening uses fence length, not fence material. The posts either side of it are
-            set 6in deeper.
-          </Callout>
+          <Callout tone="info">{t('gateCallout')}</Callout>
         </div>
       </Section>
 
       {/* ---- height and spacing ---- */}
-      <Section title="Height and spacing" open={open.height} onToggle={() => toggle('height')}>
+      <Section title={t('heightAndSpacingTitle')} open={open.height} onToggle={() => toggle('height')}>
         <div className="grid grid-cols-2 gap-3">
           <LengthField
-            label="Fence height"
+            label={t('fenceHeightLabel')}
             canonicalFt={input.heightFt}
             units={units}
             onChange={(ft) => update({ heightFt: ft })}
@@ -295,7 +299,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
             max={12}
           />
           <LengthField
-            label="Post spacing"
+            label={t('postSpacingLabel')}
             canonicalFt={input.spacingFt}
             units={units}
             onChange={(ft) => update({ spacingFt: ft })}
@@ -304,67 +308,65 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
           />
         </div>
         <p className="text-xs text-ink-400">
-          Maximum on centre for this fence type is {MAX_SPACING_FT[input.fenceType]}ft.
+          {t('maxSpacingNote', { max: MAX_SPACING_FT[input.fenceType] })}
         </p>
         <SelectField
-          label="Wind exposure"
+          label={t('windExposureLabel')}
           value={input.exposure}
           onChange={(v) => update({ exposure: v as Exposure })}
           options={[
-            { value: 'B', label: 'B - suburban, sheltered' },
-            { value: 'C', label: 'C - open terrain' },
-            { value: 'D', label: 'D - coastal, flat' },
+            { value: 'B', label: t('exposureB') },
+            { value: 'C', label: t('exposureC') },
+            { value: 'D', label: t('exposureD') },
           ]}
-          hint="Exposure C and D reduces spacing on solid fences to 6ft."
+          hint={t('windExposureHint')}
         />
       </Section>
 
       {/* ---- posts and holes ---- */}
-      <Section title="Posts and holes" open={open.holes} onToggle={() => toggle('holes')}>
+      <Section title={t('postsAndHolesTitle')} open={open.holes} onToggle={() => toggle('holes')}>
         <div className="space-y-4">
           {(input.fenceType === 'wood-privacy' || input.fenceType === 'wood-picket') && (
             <div className="grid grid-cols-2 gap-3">
               <SelectField
-                label="Line post"
+                label={t('linePostLabel')}
                 value={input.woodPostSize}
                 onChange={(v) => update({ woodPostSize: v as '4x4' | '6x6' })}
                 options={[
-                  { value: '4x4', label: '4x4 (3.5in actual)' },
-                  { value: '6x6', label: '6x6 (5.5in actual)' },
+                  { value: '4x4', label: t('post4x4Option') },
+                  { value: '6x6', label: t('post6x6Option') },
                 ]}
               />
               <SelectField
-                label="End / corner post"
+                label={t('terminalPostLabel')}
                 value={input.woodTerminalPostSize}
                 onChange={(v) => update({ woodTerminalPostSize: v as '4x4' | '6x6' })}
                 options={[
-                  { value: '4x4', label: '4x4 (3.5in actual)' },
-                  { value: '6x6', label: '6x6 (5.5in actual)' },
+                  { value: '4x4', label: t('post4x4Option') },
+                  { value: '6x6', label: t('post6x6Option') },
                 ]}
               />
             </div>
           )}
 
           <SelectField
-            label="Frost depth"
+            label={t('frostDepthLabel')}
             value={String(input.frostDepthIn)}
             onChange={(v) => update({ frostDepthIn: Number(v) })}
             options={[
-              { value: '0', label: 'None / frost free' },
+              { value: '0', label: t('frostFreeOption') },
               ...US_FROST_DEPTHS.map((s) => ({
                 value: String(s.inches),
-                label: `${s.name} - ${s.inches}in`,
+                label: t('frostOptionFmt', { name: s.name, inches: s.inches }),
               })),
             ]}
-            hint={`Frost line plus 6in.`}
+            hint={t('frostHint')}
           />
 
           <div className="flex items-center justify-between gap-3">
-            <Labeled label="One third rule">
+            <Labeled label={t('oneThirdRuleLabel')}>
               <p className="text-xs leading-relaxed text-ink-400">
-                {input.embedBasis === 'height'
-                  ? 'One third of the above-grade fence height.'
-                  : 'One third of the total post length.'}
+                {input.embedBasis === 'height' ? t('oneThirdHeightDesc') : t('oneThirdPostDesc')}
               </p>
             </Labeled>
             <div className="w-40 shrink-0">
@@ -373,92 +375,90 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 value={input.embedBasis}
                 onChange={(v) => update({ embedBasis: v })}
                 options={[
-                  { value: 'height', label: 'Height' },
-                  { value: 'post', label: 'Post' },
+                  { value: 'height', label: t('embedBasisHeight') },
+                  { value: 'post', label: t('embedBasisPost') },
                 ]}
               />
             </div>
           </div>
 
           <NumberField
-            label="Gravel drainage base"
+            label={t('gravelBaseLabel')}
             value={input.gravelBaseIn}
             onChange={(v) => update({ gravelBaseIn: v })}
             unit="in"
             min={0}
             max={12}
-            hint="Lets water drain."
+            hint={t('gravelBaseHint')}
           />
         </div>
       </Section>
 
       {/* ---- concrete ---- */}
-      <Section title="Concrete" open={open.concrete} onToggle={() => toggle('concrete')}>
+      <Section title={t('concreteTitle')} open={open.concrete} onToggle={() => toggle('concrete')}>
         <div className="space-y-4">
           <SegmentedControl
-            label="Fill method"
+            label={t('fillMethodLabel')}
             value={input.concreteMethod}
             onChange={(v) => update({ concreteMethod: v as ConcreteMethod })}
             options={[
-              { value: 'full', label: 'Full' },
-              { value: 'hybrid', label: 'Hybrid' },
-              { value: 'gravel', label: 'Gravel' },
+              { value: 'full', label: t('fillFull') },
+              { value: 'hybrid', label: t('fillHybrid') },
+              { value: 'gravel', label: t('fillGravel') },
             ]}
           />
           <p className="-mt-2 text-xs leading-relaxed text-ink-400">
-            {input.concreteMethod === 'full' && 'The whole hole above the gravel is filled with concrete.'}
-            {input.concreteMethod === 'hybrid' &&
-              'Only the top third is concrete, the rest is compacted gravel. Common on rocky ground.'}
-            {input.concreteMethod === 'gravel' &&
-              'No concrete. The post is set in compacted gravel, which is standard for split rail.'}
+            {input.concreteMethod === 'full' && t('fillFullDesc')}
+            {input.concreteMethod === 'hybrid' && t('fillHybridDesc')}
+            {input.concreteMethod === 'gravel' && t('fillGravelDesc')}
           </p>
 
           <SelectField
-            label="Bag size"
+            label={t('bagSizeLabel')}
             value={String(input.concreteBagLb)}
             onChange={(v) => update({ concreteBagLb: Number(v) as 40 | 50 | 60 | 80 })}
             options={CONCRETE_BAGS.map((b) => ({
               value: String(b.lb),
-              label: `${b.lb}lb - ${b.yieldFt3} ft3 per bag`,
+              label: t('bagOptionFmt', { lb: b.lb, yield: b.yieldFt3 }),
             }))}
-            hint="50lb is fast-setting."
+            hint={t('bagSizeHint')}
           />
         </div>
       </Section>
 
       {/* ---- materials ---- */}
-      <Section title="Materials" open={open.materials} onToggle={() => toggle('materials')}>
+      <Section title={t('materialsTitle')} open={open.materials} onToggle={() => toggle('materials')}>
         <div className="space-y-4">
           {(input.fenceType === 'wood-privacy' || input.fenceType === 'wood-picket') && (
             <>
               <SegmentedControl
-                label="Style"
+                label={t('woodStyleLabel')}
                 value={input.woodStyle}
                 onChange={(v) => update({ woodStyle: v as FenceInput['woodStyle'] })}
                 options={[
-                  { value: 'privacy', label: 'Privacy' },
-                  { value: 'picket', label: 'Picket' },
-                  { value: 'shadowbox', label: 'Shadowbox' },
+                  { value: 'privacy', label: t('woodStylePrivacy') },
+                  { value: 'picket', label: t('woodStylePicket') },
+                  { value: 'shadowbox', label: t('woodStyleShadowbox') },
                 ]}
               />
               <SelectField
-                label="Board"
+                label={t('boardLabel')}
                 value={input.boardProfile}
                 onChange={(v) => update({ boardProfile: v as BoardProfile })}
                 options={Object.entries(BOARD_PROFILES).map(([k, p]) => ({
                   value: k,
-                  label: `${p.label} - ${p.actualIn}in wide`,
+                  label: t('boardOptionFmt', { label: p.label, actual: p.actualIn }),
                 }))}
               />
               <NumberField
-                label="Gap between boards"
+                label={t('boardGapLabel')}
                 value={input.boardGapIn}
                 onChange={(v) => update({ boardGapIn: v })}
                 unit="in"
                 min={0}
                 max={4}
                 step={0.25}
-                hint="0in butts boards together for a privacy fence."
+                hint={t('boardGapHint')}
               />
             </>
           )}
@@ -466,7 +466,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
           {input.fenceType === 'chain-link' && (
             <>
               <LengthField
-                label="Fabric height"
+                label={t('fabricHeightLabel')}
                 canonicalFt={input.fabricHeightFt}
                 units={units}
                 onChange={(ft) => update({ fabricHeightFt: ft })}
@@ -474,44 +474,44 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 max={10}
               />
               <SelectField
-                label="Wire gauge"
+                label={t('wireGaugeLabel')}
                 value={input.chainGauge}
                 onChange={(v) => update({ chainGauge: v as ChainLinkGauge })}
                 options={[
-                  { value: '11.5', label: '11.5ga - standard residential' },
-                  { value: '9', label: '9ga - heavy duty' },
-                  { value: '6', label: '6ga - commercial' },
+                  { value: '11.5', label: t('gauge115') },
+                  { value: '9', label: t('gauge9') },
+                  { value: '6', label: t('gauge6') },
                 ]}
               />
               <SelectField
-                label="Coating"
+                label={t('coatingLabel')}
                 value={input.chainCoating}
                 onChange={(v) => update({ chainCoating: v as ChainLinkCoating })}
                 options={[
-                  { value: 'gbw', label: 'GBW - galvanised, standard' },
-                  { value: 'gaw', label: 'GAW - galvanised after weld (coastal)' },
-                  { value: 'vinyl', label: 'Vinyl coated' },
+                  { value: 'gbw', label: t('coatingGbw') },
+                  { value: 'gaw', label: t('coatingGaw') },
+                  { value: 'vinyl', label: t('coatingVinyl') },
                 ]}
-                hint="GAW costs about 15-20% more and roughly doubles the life in coastal air."
+                hint={t('coatingHint')}
               />
               <Toggle
-                label="Privacy slats"
+                label={t('privacySlatsLabel')}
                 checked={input.privacySlats}
                 onChange={(v) => update({ privacySlats: v })}
-                hint="Slats add wind load, so spacing drops to 8ft."
+                hint={t('privacySlatsHint')}
               />
               <Toggle
-                label="Bottom tension wire"
+                label={t('bottomTensionWireLabel')}
                 checked={input.bottomWire}
                 onChange={(v) => update({ bottomWire: v })}
               />
               <SelectField
-                label="Top rail length"
+                label={t('topRailLengthLabel')}
                 value={String(input.topRailLengthFt)}
                 onChange={(v) => update({ topRailLengthFt: Number(v) as 10 | 21 })}
                 options={[
-                  { value: '21', label: '21ft stick with swaged end' },
-                  { value: '10', label: '10ft section with sleeve' },
+                  { value: '21', label: t('topRail21') },
+                  { value: '10', label: t('topRail10') },
                 ]}
               />
             </>
@@ -520,7 +520,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
           {input.fenceType === 'vinyl' && (
             <>
               <SegmentedControl
-                label="Panel width"
+                label={t('panelWidthLabel')}
                 value={String(input.panelWidthFt)}
                 onChange={(v) => update({ panelWidthFt: Number(v) as 6 | 8 })}
                 options={[
@@ -529,55 +529,52 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 ]}
               />
               <SelectField
-                label="Panel style"
+                label={t('panelStyleLabel')}
                 value={input.panelStyle}
                 onChange={(v) => update({ panelStyle: v as FenceInput['panelStyle'] })}
                 options={[
-                  { value: 'privacy', label: 'Privacy' },
-                  { value: 'semi-privacy', label: 'Semi-privacy' },
-                  { value: 'picket', label: 'Picket' },
+                  { value: 'privacy', label: t('woodStylePrivacy') },
+                  { value: 'semi-privacy', label: t('panelSemiPrivacy') },
+                  { value: 'picket', label: t('woodStylePicket') },
                 ]}
               />
               <SelectField
-                label="Post cap"
+                label={t('postCapLabel')}
                 value={input.postCapStyle}
                 onChange={(v) => update({ postCapStyle: v as FenceInput['postCapStyle'] })}
                 options={[
-                  { value: 'flat', label: 'Flat' },
-                  { value: 'new-england', label: 'New England' },
-                  { value: 'gothic', label: 'Gothic' },
+                  { value: 'flat', label: t('capFlat') },
+                  { value: 'new-england', label: t('capNewEngland') },
+                  { value: 'gothic', label: t('capGothic') },
                 ]}
               />
-              <Callout tone="info">
-                Rigid vinyl cannot be racked on a slope, so the fence steps down the slope instead of
-                following it. The last panel in each run is cut to fit.
-              </Callout>
+              <Callout tone="info">{t('vinylSlopeCallout')}</Callout>
             </>
           )}
 
           {input.fenceType === 'rail' && (
             <>
               <SegmentedControl
-                label="Rail type"
+                label={t('railTypeLabel')}
                 value={input.railType}
                 onChange={(v) => update({ railType: v as RailType })}
                 options={[
-                  { value: '2-rail', label: '2-rail' },
-                  { value: '3-rail', label: '3-rail' },
+                  { value: '2-rail', label: t('rail2') },
+                  { value: '3-rail', label: t('rail3') },
                 ]}
               />
               <SelectField
-                label="Species"
+                label={t('speciesLabel')}
                 value={input.railSpecies}
                 onChange={(v) => update({ railSpecies: v as FenceInput['railSpecies'] })}
                 options={[
-                  { value: 'pt', label: 'Treated pine' },
-                  { value: 'cedar', label: 'Cedar' },
-                  { value: 'locust', label: 'Black locust' },
+                  { value: 'pt', label: t('speciesPt') },
+                  { value: 'cedar', label: t('speciesCedar') },
+                  { value: 'locust', label: t('speciesLocust') },
                 ]}
               />
               <SegmentedControl
-                label="Post spacing"
+                label={t('postSpacingLabel')}
                 value={String(input.railSpacingFt)}
                 onChange={(v) => update({ railSpacingFt: Number(v) as 8 | 10, spacingFt: Number(v) })}
                 options={[
@@ -586,34 +583,31 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 ]}
               />
               <SelectField
-                label="Livestock mesh"
+                label={t('meshLabel')}
                 value={input.meshRoll}
                 onChange={(v) => update({ meshRoll: v as FenceInput['meshRoll'] })}
                 options={[
-                  { value: 'none', label: 'None' },
-                  { value: 'welded-2x4', label: 'Welded 2x4 mesh' },
-                  { value: 'hex-8ft', label: 'Hexagonal chicken wire' },
-                  { value: 'chicken', label: 'Chicken wire' },
+                  { value: 'none', label: t('meshNone') },
+                  { value: 'welded-2x4', label: t('meshWelded') },
+                  { value: 'hex-8ft', label: t('meshHex') },
+                  { value: 'chicken', label: t('meshChicken') },
                 ]}
               />
-              <Callout tone="info">
-                Split rail posts are normally backfilled with tamped gravel rather than concrete,
-                which keeps water away from the end grain.
-              </Callout>
+              <Callout tone="info">{t('railGravelCallout')}</Callout>
             </>
           )}
         </div>
       </Section>
 
       {/* ---- waste and prices ---- */}
-      <Section title="Waste and prices" open={open.advanced} onToggle={() => toggle('advanced')}>
+      <Section title={t('wasteAndPricesTitle')} open={open.advanced} onToggle={() => toggle('advanced')}>
         <div className="space-y-4">
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <span className="label mb-0">Waste allowance</span>
+              <span className="label mb-0">{t('wasteAllowanceLabel')}</span>
             </div>
             <NumberField
-              label="Waste allowance"
+              label={t('wasteAllowanceLabel')}
               value={input.wasteFraction * 100}
               onChange={(v) => update({ wasteFraction: v / 100 })}
               unit="%"
@@ -621,44 +615,36 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
               max={50}
               step={1}
             />
-            <p className="mt-1 text-xs leading-relaxed text-ink-400">
-              The standard allowance for this material, and you can set your own.
-            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-400">{t('wasteAllowanceHint')}</p>
           </div>
 
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <span className="label mb-0">Installed labour</span>
+              <span className="label mb-0">{t('installedLabourSection')}</span>
             </div>
             <Toggle
-              label="Include installed labour"
+              label={t('includeInstalledLabour')}
               checked={includeLabor}
               onChange={setIncludeLabor}
-              hint="Adds what your crew costs per foot, using the rate in your price book."
+              hint={t('includeInstalledLabourHint')}
             />
           </div>
 
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <span className="label mb-0">Your prices</span>
+              <span className="label mb-0">{t('yourPricesLabel')}</span>
             </div>
             <button
               type="button"
               className="btn btn-ghost w-full"
               onClick={() => onNavigate('prices')}
             >
-              Open your price book
+              {t('openPriceBookBtn')}
             </button>
-            <p className="mt-2 text-xs leading-relaxed text-ink-400">
-              Every price here comes from a contractor price guide dated 24 May 2026. Your price book
-              replaces them with the prices you actually pay.
-            </p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-400">{t('priceGuideNote')}</p>
           </div>
 
-          <Callout tone="info">
-            Costs are ranges from a contractor price guide dated 24 May 2026, so they are a
-            budgeting guide rather than a quote. Prices expire - check your supplier.
-          </Callout>
+          <Callout tone="info">{t('priceExpiryCallout')}</Callout>
         </div>
       </Section>
     </div>

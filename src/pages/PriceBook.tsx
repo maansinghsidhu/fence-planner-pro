@@ -3,15 +3,9 @@ import { useCalc } from '@/state/CalcContext'
 import { calculate, formatMoney, priceIdFor } from '@/engine'
 import { PRICE_BOOK, PRICE_GROUPS, priceById, type PriceEntry } from '@/data/prices'
 import { isValidOverride } from '@/lib/priceBook'
+import { useI18n } from '@/i18n'
+import { priceGroupLabel, priceUnitLabel } from '@/i18n/engineDisplay'
 import { Badge, Callout, Card, NumberField } from '@/components/ui'
-
-/**
- * The user's own price book.
- *
- * The guide's prices are a budgeting aid. A user who buys from a
- * different supplier replaces them with their own, and the estimate uses the
- * user's numbers from then on.
- */
 
 interface PriceRowProps {
   entry: PriceEntry
@@ -22,12 +16,10 @@ interface PriceRowProps {
 }
 
 function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
+  const { t } = useI18n()
   const [draftLow, setDraftLow] = useState(low ?? entry.low)
   const [draftHigh, setDraftHigh] = useState(high ?? entry.high)
 
-  // Follow the book when it changes elsewhere, for instance on another
-  // device, but leave a half typed price alone. Adjusting state during
-  // render is the pattern React documents for reacting to a change.
   const source = `${low ?? entry.low}|${high ?? entry.high}`
   const [lastSource, setLastSource] = useState(source)
   if (source !== lastSource) {
@@ -54,21 +46,26 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink-100">{entry.label}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-400">
-            Guide price {formatMoney(entry.low)} to {formatMoney(entry.high)} per {entry.unit}.{' '}
-            {entry.source}, {entry.date}.
+            {t('guidePriceLine', {
+              low: formatMoney(entry.low),
+              high: formatMoney(entry.high),
+              unit: priceUnitLabel(entry.unit, t),
+              source: entry.source,
+              date: entry.date,
+            })}
           </p>
         </div>
         {changed ? (
-          <Badge tone="good">Your price</Badge>
+          <Badge tone="good">{t('yourPriceBadge')}</Badge>
         ) : entry.estimated ? (
-          <Badge tone="warn">Estimate</Badge>
+          <Badge tone="warn">{t('estimateBadge')}</Badge>
         ) : null}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <NumberField
           id={`low-${fieldId}`}
-          label="Low"
+          label={t('lowLabel')}
           value={draftLow}
           unit="$"
           min={0}
@@ -80,7 +77,7 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
         />
         <NumberField
           id={`high-${fieldId}`}
-          label="High"
+          label={t('highLabel')}
           value={draftHigh}
           unit="$"
           min={0}
@@ -92,11 +89,7 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
         />
       </div>
 
-      {!valid && (
-        <p className="mt-2 text-xs text-alert-400">
-          The low price must not be higher than the high price.
-        </p>
-      )}
+      {!valid && <p className="mt-2 text-xs text-alert-400">{t('lowAboveHighErr')}</p>}
 
       {changed && (
         <button
@@ -104,7 +97,7 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
           className="mt-2 text-xs text-ink-400 underline hover:text-ink-300"
           onClick={onReset}
         >
-          Use the guide price
+          {t('useGuidePriceBtn')}
         </button>
       )}
     </div>
@@ -122,14 +115,9 @@ export function PriceBookPage() {
     resetAllOverrides,
     overrideCount,
   } = useCalc()
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
 
-  /**
-   * The prices this estimate actually uses.
-   *
-   * A book of forty nine rows is a chore. The short list at the top is the
-   * one that matters for the job on screen.
-   */
   const usedIds = useMemo(() => {
     const ids: string[] = []
     for (const line of result.materialLines) {
@@ -143,7 +131,6 @@ export function PriceBookPage() {
     return ids
   }, [result.materialLines, input])
 
-  /** What the estimate would cost with the guide's prices instead. */
   const guideTotal = useMemo(() => {
     const guide = calculate(input, { includeLabor })
     return { low: guide.cost.totalLow, high: guide.cost.totalHigh }
@@ -158,29 +145,32 @@ export function PriceBookPage() {
     )
   }, [filter])
 
-
   const priceOf = (id: string) => priceOverrides[id]
 
   return (
     <div className="space-y-3">
       <Card
-        title="Your price book"
+        title={t('pagePrices')}
         action={
           <Badge tone={overrideCount > 0 ? 'good' : 'neutral'}>
-            {overrideCount} {overrideCount === 1 ? 'price' : 'prices'} changed
+            {t('pricesChangedBadge', {
+              count: overrideCount,
+              unit: overrideCount === 1 ? t('priceSingular') : t('pricePlural'),
+            })}
           </Badge>
         }
       >
         <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-ink-300">
-              Your prices replace the guide's.
-            </p>
+          <p className="text-sm leading-relaxed text-ink-300">{t('yourPricesReplaceGuide')}</p>
 
           {overrideCount > 0 && (
             <Callout tone="good">
-              Your prices move this estimate from {formatMoney(guideTotal.low)} to{' '}
-              {formatMoney(result.cost.totalLow)}, and from {formatMoney(guideTotal.high)} to{' '}
-              {formatMoney(result.cost.totalHigh)}.
+              {t('pricesMoveEstimate', {
+                gLow: formatMoney(guideTotal.low),
+                rLow: formatMoney(result.cost.totalLow),
+                gHigh: formatMoney(guideTotal.high),
+                rHigh: formatMoney(result.cost.totalHigh),
+              })}
             </Callout>
           )}
 
@@ -190,14 +180,14 @@ export function PriceBookPage() {
               className="btn btn-ghost w-full"
               onClick={() => resetAllOverrides()}
             >
-              Go back to the guide prices
+              {t('resetGuidePricesBtn')}
             </button>
           )}
         </div>
       </Card>
 
       {usedIds.length > 0 && (
-        <Card title="In this estimate">
+        <Card title={t('inThisEstimateTitle')}>
           <div className="space-y-2">
             {usedIds.map((id) => {
               const entry = priceById(id)
@@ -218,16 +208,16 @@ export function PriceBookPage() {
         </Card>
       )}
 
-      <Card title="The full price book">
+      <Card title={t('fullPriceBookTitle')}>
         <div className="space-y-3">
           <div>
             <label className="label" htmlFor="price-filter">
-              Find a price
+              {t('findAPriceLabel')}
             </label>
             <input
               id="price-filter"
               className="field"
-              placeholder="post, board, concrete..."
+              placeholder={t('priceFilterPlaceholder')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -239,7 +229,7 @@ export function PriceBookPage() {
             return (
               <div key={group}>
                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
-                  {group}
+                  {priceGroupLabel(group, t)}
                 </p>
                 <div className="space-y-2">
                   {entries.map((entry) => {
@@ -261,7 +251,7 @@ export function PriceBookPage() {
           })}
 
           {filtered.length === 0 && (
-            <Callout tone="info">No price matches "{filter}".</Callout>
+            <Callout tone="info">{t('noPriceMatches', { filter })}</Callout>
           )}
         </div>
       </Card>

@@ -1,0 +1,1 @@
+Rilis perdana Fence Planner Pro. Mendukung 5 jenis pagar, perhitungan jarak tiang & kedalaman beku, hitungan beton, kutipan PDF, daftar harga pribadi, tabel simulasi, mode FOSS 100% offline, dan 13 bahasa termasuk dukungan RTL.

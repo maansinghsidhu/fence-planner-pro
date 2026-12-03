@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pianifica Recinzioni</string>
+    <string name="title_activity_main">Pianifica Recinzioni</string>
+    <string name="shortcut_new_estimate">Nuovo preventivo</string>
+    <string name="shortcut_new_estimate_long">Avvia un preventivo recinzione</string>
+    <string name="shortcut_saved_projects">Progetti</string>
+    <string name="shortcut_saved_projects_long">Apri progetti salvati</string>
+    <string name="shortcut_measure_photo">Misura foto</string>
+    <string name="shortcut_measure_photo_long">Conta i pali da una foto</string>
+    <string name="nav_settings">Impostazioni</string>
+    <string name="settings_language_title">Lingua</string>
+</resources>

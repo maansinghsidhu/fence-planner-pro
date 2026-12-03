@@ -1,0 +1,13 @@
+Fence Planner Pro ist der präzise Zaun-Kalkulator für Handwerker und Heimwerker mit fünf Zauntypen: Sichtschutz Holz, Staketenzaun, Maschendraht, PVC-Sichtschutz und Koppelzaun. Entwickelt für volle Offline-Zuverlässigkeit auf der Baustelle ohne Anmeldezwang.
+
+Funktionen und Berechnungen:
+- Fünf Zauntypen: Maßgeschneiderte Berechnung für Holz, Staketen, Maschendraht, PVC und Riegelzäune.
+- Exakte Pfostenabstände: Präzise Stückzahlen für Zwischen-, End-, Eck- und Torpfosten.
+- 50-Staaten-Frosttiefen: Frostsichere Gründungstiefen für dauerhafte Fundamente.
+- Betonbedarf je Loch: Exaktes Volumen und Sackanzahl nach Durchmesser und Tiefe.
+- Materialliste nach Istmaß: Berechnung mit realen gehobelten Brettbreiten statt Nennmaßen.
+- Preisguide & eigene Preisliste: Richtpreise direkt durch eigene Händlerpreise ersetzbar.
+- Profi-Exporte: Sofortige PDF-Angebote und CSV-Einkaufslisten für den Baustoffhandel.
+- Was-wäre-wenn & Vergleich: Projekte direkt vergleichen und Höhen oder Abstände simulieren.
+- Foto-Pfostenzähler auf dem Gerät: Zählt Zaunpfosten lokal per Kamera ohne Cloud-Upload.
+- Zwei Editionen: 100% quelloffene Offline-FOSS-Version ohne Tracker oder Play-Version mit optionalem Cloud-Sync und KI-Berater.

@@ -1,0 +1,13 @@
+Çit Planlayıcı Pro (Fence Planner Pro); ahşap tam kapalı, ahşap çıtalı, tel örgü, PVC ve korkuluk tipi beş ana çit sistemi için profesyonel ve kendin-yap hesaplayıcısıdır. Şantiyede veya bahçede zorunlu kayıt olmadan tamamen çevrimdışı çalışır.
+
+Temel Özellikler ve Hesaplamalar:
+- Beş Çit Türü: Ahşap kapalı, çıtalı, tel örgü, PVC ve raylı çit sistemleri için özel hesaplamalar.
+- Kesin Direk Aralığı ve Sayımı: Kapılar ve köşeler dahil ara, uç, köşe ve kapı direklerinin tam hesabı.
+- 50 Eyalet Don Derinliği Çizelgesi: Sağlam temeller için don sınırına uygun çukur derinliği ve çapı.
+- Beton Torba Hesabı: Çukur çapı, derinliği ve dökülme payına göre gereken beton hacmi ve torba sayısı.
+- Net Ölçü Malzeme Listesi: Nominal ölçü yerine gerçek planya genişliğiyle hesaplanan kereste ve hırdavat listesi.
+- Güncel Fiyat Rehberi ve Özel Liste: Kendi tedarikçi fiyatlarınızı ve işçilik oranlarınızı kaydedin.
+- Profesyonel Çıktılar: Anında markalı PDF teklifler ve tedarikçiye uygun CSV alışveriş listesi.
+- Senaryolar ve Karşılaştırma: Projeleri yan yana kıyaslayın, farklı yükseklik ve aralıkları test edin.
+- Cihaz İçi Fotoğraftan Direk Sayacı: Fotoğrafı cihaz dışına çıkarmadan yerel olarak direk sayın.
+- İki Sürüm: İzleyicisiz %100 çevrimdışı FOSS sürümü ve isteğe bağlı bulut eşitlemeli Play sürümü.

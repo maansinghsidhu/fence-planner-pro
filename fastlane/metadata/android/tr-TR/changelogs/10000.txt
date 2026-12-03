@@ -1,0 +1,1 @@
+Fence Planner Pro ilk sürümü: 5 çit türü, direk aralığı ve don derinliği hesabı, beton torba hesabı, PDF teklifler, özel fiyat listesi, karşılaştırma tabloları, %100 çevrimdışı FOSS desteği ve Arapça RTL dahil 13 dil desteği.

@@ -1,4 +1,6 @@
 import type { FenceResult } from '@/engine'
+import { getCurrentLocale, t } from '@/i18n'
+import { materialLineLabel, materialUnitLabel } from '@/i18n/engineDisplay'
 
 /**
  * The materials as a shopping list.
@@ -14,15 +16,16 @@ function cell(value: string | number): string {
 
 /** The material lines as CSV. */
 export function materialsCsv(result: FenceResult): string {
-  const lines = ['Material,Quantity,Unit,Unit price low,Unit price high']
+  const locale = getCurrentLocale()
+  const lines = [t('csvMaterialHeader')]
   for (const line of result.materialLines) {
     if (line.informational) continue
     const cost = result.cost.lines.find((c) => c.key === line.key)
     lines.push(
       [
-        cell(line.label),
+        cell(materialLineLabel(line, result.input, locale, t)),
         cell(Math.round(line.qty * 100) / 100),
-        cell(line.unit),
+        cell(materialUnitLabel(line.unit, t)),
         cell(cost ? cost.unitLow : ''),
         cell(cost ? cost.unitHigh : ''),
       ].join(','),
@@ -33,7 +36,7 @@ export function materialsCsv(result: FenceResult): string {
 
 /** The cost summary as CSV, under the materials. */
 export function summaryCsv(result: FenceResult): string {
-  const lines = ['', 'Total low,Total high,Per foot low,Per foot high']
+  const lines = ['', t('csvSummaryHeader')]
   lines.push(
     [
       cell(Math.round(result.cost.totalLow * 100) / 100),

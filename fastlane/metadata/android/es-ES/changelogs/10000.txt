@@ -1,0 +1,1 @@
+Lanzamiento inicial de Fence Planner Pro. Incluye 5 tipos de cercas, cálculo de postes y profundidad de helada, bolsas de concreto, cotizaciones PDF, lista de precios propia, comparador y soporte completo para 13 idiomas con modo RTL.

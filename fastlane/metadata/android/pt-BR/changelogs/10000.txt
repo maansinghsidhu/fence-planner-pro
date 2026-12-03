@@ -1,0 +1,1 @@
+Lançamento inicial do Fence Planner Pro. Inclui 5 tipos de cerca, espaçamento de mourões, profundidade de geada, cálculo de concreto, orçamentos em PDF, tabela de preços própria, comparador e 13 idiomas com suporte RTL.

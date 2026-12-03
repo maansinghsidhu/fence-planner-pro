@@ -1,0 +1,13 @@
+Fence Planner Pro è il calcolatore professionale e fai-da-te definitivo per cinque tipi di recinzione: legno oscurante, steccato, rete metallica, PVC e pali con correnti. Progettato per funzionare offline in cantiere senza registrazione obbligatoria.
+
+Funzionalità principali:
+- Cinque tipi di recinzioni: calcoli dedicati per legno oscurante, steccato, rete, PVC e staccionate.
+- Interasse e conteggio pali: calcolo preciso di pali intermedi, finali, d’angolo e da cancello.
+- Profondità di gelo (50 Stati): requisiti di fondazione contro il gelo per pose durevoli.
+- Calcolo del calcestruzzo: volume e numero esatto di sacchi per ogni foro.
+- Computo materiali in misure reali: calcolo basato sulla larghezza piallata effettiva delle tavole.
+- Guida prezzi e listino personale: sostituisci i prezzi guida con il listino del tuo fornitore.
+- Esportazioni pro: preventivi PDF immediati e lista acquisti CSV.
+- Simulazioni e confronti: confronta fino a 4 progetti e valuta altezze o interassi diversi.
+- Contapali da foto sul dispositivo: conta i pali da una foto localmente sul telefono.
+- Due edizioni: FOSS 100% offline senza tracker o Play con cloud sync e consulente IA opzionali.

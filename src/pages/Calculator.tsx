@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { useEntitlements } from '@/state/EntitlementContext'
+import { useI18n } from '@/i18n'
 import { formatLength, formatMoney } from '@/engine'
 import { Callout, Card } from '@/components/ui'
 import { downloadCsv, shoppingListCsv } from '@/lib/csv'
@@ -24,6 +25,7 @@ export function CalculatorPage({
   const { input, result } = useCalc()
   const { user, flavor } = useAuth()
   const { entitlements } = useEntitlements()
+  const { t, intlLocale } = useI18n()
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
@@ -46,7 +48,9 @@ export function CalculatorPage({
   )
 
   const handleSave = async () => {
-    const name = projectName.trim() || `Fence ${new Date().toLocaleDateString('en-US')}`
+    const name =
+      projectName.trim() ||
+      t('defaultProjectPrefix', { date: new Date().toLocaleDateString(intlLocale) })
 
     // Saving a project that already has this name updates it rather than
     // making a second copy of the same job.
@@ -84,7 +88,7 @@ export function CalculatorPage({
       // make a quote, so it is fetched when it is needed.
       const { shareQuote } = await import('@/lib/pdf')
       const outcome = await shareQuote(result, {
-        projectName: projectName.trim() || 'Fence estimate',
+        projectName: projectName.trim() || t('defaultQuoteName'),
       })
       setShareState(outcome === 'shared' ? 'shared' : 'downloaded')
     } catch {
@@ -101,16 +105,16 @@ export function CalculatorPage({
 
   return (
     <div className="space-y-4">
-      <Card title="Save and share">
+      <Card title={t('saveAndShareTitle')}>
         <div className="space-y-3">
           <div>
             <label className="label" htmlFor="project-name">
-              Project name
+              {t('projectNameLabel')}
             </label>
             <input
               id="project-name"
               className="field"
-              placeholder="Back garden fence"
+              placeholder={t('projectNamePlaceholder')}
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
             />
@@ -119,13 +123,13 @@ export function CalculatorPage({
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={handleSave}>
               {saved
-                ? 'Saved'
+                ? t('savedBtn')
                 : syncsToCloud
-                  ? 'Save to this device and the cloud'
-                  : 'Save to this device'}
+                  ? t('saveDeviceAndCloudBtn')
+                  : t('saveDeviceOnlyBtn')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleShare}>
-              PDF / share quote
+              {t('pdfShareQuoteBtn')}
             </button>
             <button
               type="button"
@@ -133,72 +137,69 @@ export function CalculatorPage({
               data-testid="print-estimate"
               onClick={() => window.print()}
             >
-              Print
+              {t('printBtn')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('camera')}>
-              Measure from a photo
+              {t('measureFromPhotoBtn')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('advisor')}>
-              Ask the advisor
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => onNavigate('whatif')}>
-              What if
+              {t('askAdvisorBtn')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleShoppingList}>
-              Shopping list
+              {t('shoppingListBtn')}
             </button>
           </div>
 
           {saved && (
             <Callout tone="good">
-              Saved on this device. {syncsToCloud ? 'It is in the cloud too.' : null}{' '}
+              {t('savedOnDeviceCallout')} {syncsToCloud ? t('inCloudTooCallout') : null}{' '}
               <button
                 type="button"
                 className="underline"
                 onClick={() => onNavigate('projects')}
               >
-                View projects
+                {t('viewProjectsBtn')}
               </button>
             </Callout>
           )}
 
           {syncState === 'error' && (
-            <Callout tone="warn" title="Saved here, not in the cloud">
-              Saved on this device.
+            <Callout tone="warn" title={t('savedNotCloudTitle')}>
+              {t('savedOnDeviceCallout')}
             </Callout>
           )}
 
           {shareState === 'downloaded' && (
-            <Callout tone="good">Quote downloaded as a PDF.</Callout>
+            <Callout tone="good">{t('quoteDownloadedCallout')}</Callout>
           )}
-          {shareState === 'shared' && <Callout tone="good">Quote shared.</Callout>}
+          {shareState === 'shared' && <Callout tone="good">{t('quoteSharedCallout')}</Callout>}
           {shareState === 'error' && (
-            <Callout tone="error" title="Could not create the PDF">
-              Something went wrong building the document. Try again.
+            <Callout tone="error" title={t('pdfErrorTitle')}>
+              {t('pdfErrorBody')}
             </Callout>
           )}
 
           {flavor === 'play' && !user && (
-            <Callout tone="info" title="Optional cloud backup">
-              <p>Everything here works offline. Sign in if you want to sync quotes across devices.</p>
+            <Callout tone="info" title={t('optionalCloudTitle')}>
+              <p>{t('optionalCloudBody')}</p>
               <button
                 type="button"
                 className="mt-1.5 text-xs font-semibold text-timber-400 underline"
                 onClick={() => onNavigate('login')}
               >
-                Sign in or create account
+                {t('signInOrCreateBtn')}
               </button>
             </Callout>
           )}
           {flavor === 'play' && user && !entitlements.sync && (
-            <Callout tone="info" title="Saved on this device">
-              <p>Cloud project sync is included on the Pro plan. Local projects remain safe on this device.</p>
+            <Callout tone="info" title={t('savedOnDeviceCallout')}>
+              <p>{t('cloudSyncProBody')}</p>
               <button
                 type="button"
                 className="mt-1.5 text-xs font-semibold text-timber-400 underline"
                 onClick={() => onNavigate('subscription')}
               >
-                View plan options
+                {t('viewPlanOptionsBtn')}
               </button>
             </Callout>
           )}
@@ -211,6 +212,7 @@ export function CalculatorPage({
 export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => void }) {
   const { update } = useCalc()
   const { projects, syncState, syncsToCloud, load, remove } = useProjects()
+  const { t, intlLocale } = useI18n()
 
   // A long list is a page nobody can scroll. The newest are the ones being
   // worked on, so that is what is shown.
@@ -218,21 +220,21 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
 
   return (
     <div className="space-y-3">
-      <Card title="Saved projects">
+      <Card title={t('savedProjectsTitle')}>
         {syncState === 'syncing' && (
           <div className="mb-3">
-            <Callout tone="info">Syncing with the cloud...</Callout>
+            <Callout tone="info">{t('syncingWithCloud')}</Callout>
           </div>
         )}
         {syncState === 'error' && (
           <div className="mb-3">
-            <Callout tone="warn" title="Showing this device only">
-              The cloud could not be reached, so this list may be out of date.
+            <Callout tone="warn" title={t('showingDeviceOnlyTitle')}>
+              {t('showingDeviceOnlyBody')}
             </Callout>
           </div>
         )}
         {projects.length === 0 ? (
-          <Callout tone="info">Nothing saved yet.</Callout>
+          <Callout tone="info">{t('nothingSavedYet')}</Callout>
         ) : (
           <ul className="space-y-2">
             {shown.map((p) => (
@@ -243,12 +245,16 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink-100">{p.name}</p>
                   <p className="mt-0.5 text-xs text-ink-400">
-                    {formatLength(p.summary.runFt, p.input?.units ?? 'imperial')} -{' '}
-                    {p.summary.posts} posts - {p.summary.bags} bags -{' '}
-                    {formatMoney(p.summary.costLow)} to {formatMoney(p.summary.costHigh)}
+                    {t('projectSummaryLine', {
+                      len: formatLength(p.summary.runFt, p.input?.units ?? 'imperial'),
+                      posts: p.summary.posts,
+                      bags: p.summary.bags,
+                      low: formatMoney(p.summary.costLow),
+                      high: formatMoney(p.summary.costHigh),
+                    })}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-400">
-                    {new Date(p.updatedAt).toLocaleDateString('en-US')}
+                    {new Date(p.updatedAt).toLocaleDateString(intlLocale)}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
@@ -257,14 +263,14 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
                     className="btn btn-ghost px-2.5 py-1 text-xs"
                     onClick={() => update(p.input)}
                   >
-                    Load
+                    {t('loadBtn')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost px-2.5 py-1 text-xs text-alert-400"
                     onClick={() => void remove(p.id)}
                   >
-                    Delete
+                    {t('deleteBtn')}
                   </button>
                 </div>
               </li>
@@ -274,14 +280,14 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
 
         {projects.length > shown.length && (
           <p className="mt-2 text-xs text-ink-400">
-            Showing the {shown.length} most recent of {projects.length}.
+            {t('showingMostRecent', { shown: shown.length, total: projects.length })}
           </p>
         )}
 
         {syncsToCloud && (
           <div className="mt-3">
             <button type="button" className="btn btn-ghost" onClick={() => void load()}>
-              Sync now
+              {t('syncNowBtn')}
             </button>
           </div>
         )}
@@ -292,7 +298,7 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
             className="btn btn-ghost w-full"
             onClick={() => onNavigate('compare')}
           >
-            Compare projects
+            {t('pageCompare')}
           </button>
         </div>
       </Card>

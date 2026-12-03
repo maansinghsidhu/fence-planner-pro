@@ -82,7 +82,7 @@ export function NumberField({
           id={inputId}
           type="number"
           inputMode="decimal"
-          className={`field ${unit ? 'pr-12' : ''}`}
+          className={`field ${unit ? 'pe-12' : ''}`}
           value={Number.isFinite(value) ? value : 0}
           min={min}
           max={max}
@@ -94,7 +94,7 @@ export function NumberField({
           }}
         />
         {unit && (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-ink-400">
+          <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-medium text-ink-400">
             {unit}
           </span>
         )}
@@ -168,16 +168,17 @@ export function SelectField<T extends string>({
   disabled?: boolean
   id?: string
 }) {
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
   return (
     <Labeled label={label} hint={hint} htmlFor={id}>
       <select
         id={id}
-        className="field appearance-none bg-[length:0.7rem] pr-8"
+        className="field appearance-none bg-[length:0.7rem] pe-8"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%238b95a6'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5z'/%3E%3C/svg%3E\")",
           backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'right 0.6rem center',
+          backgroundPosition: isRtl ? 'left 0.6rem center' : 'right 0.6rem center',
         }}
         value={value}
         disabled={disabled}
@@ -274,8 +275,8 @@ export function Toggle({
           }`}
         >
           <span
-            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${
-              checked ? 'translate-x-5' : 'translate-x-0'
+            className={`absolute start-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${
+              checked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
             }`}
           />
         </span>

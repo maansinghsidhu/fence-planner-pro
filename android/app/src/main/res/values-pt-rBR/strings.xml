@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Planejador de Cercas</string>
+    <string name="title_activity_main">Planejador de Cercas</string>
+    <string name="shortcut_new_estimate">Novo orçamento</string>
+    <string name="shortcut_new_estimate_long">Iniciar um orçamento de cerca</string>
+    <string name="shortcut_saved_projects">Projetos</string>
+    <string name="shortcut_saved_projects_long">Abrir projetos salvos</string>
+    <string name="shortcut_measure_photo">Medir foto</string>
+    <string name="shortcut_measure_photo_long">Contar mourões por foto</string>
+    <string name="nav_settings">Configurações</string>
+    <string name="settings_language_title">Idioma</string>
+</resources>

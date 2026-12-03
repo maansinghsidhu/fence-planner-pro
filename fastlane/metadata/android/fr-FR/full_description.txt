@@ -1,0 +1,13 @@
+Fence Planner Pro est l’estimateur de référence pour les professionnels et bricoleurs sur cinq types de clôtures : bois occultant, bois à claire-voie, grillage souple, PVC et lisses. Conçu pour fonctionner hors ligne sur chantier, sans inscription obligatoire.
+
+Fonctions clés et calculs :
+- Cinq types de clôtures : calculs dédiés pour bois occultant, claire-voie, grillage, PVC et poteaux-lisses.
+- Entraxe et décompte exact : poteaux courants, de fin, d’angle et de portail avec gestion des ouvertures.
+- Profondeurs hors gel (50 États) : fondations conformes et stables selon le climat.
+- Dosage du béton : volume exact et sacs nécessaires par trou selon diamètre et profondeur.
+- Liste matériaux en cotes réelles : décompte basé sur la largeur rabotée réelle des planches.
+- Guide tarifaire et catalogue perso : prix actualisés modifiables selon votre fournisseur.
+- Livrables pro : devis PDF instantané et liste d’achats CSV prête pour le négoce.
+- Simulations et comparateur : comparez jusqu’à 4 projets et testez hauteurs ou entraxes.
+- Comptage photo sur l’appareil : comptez les poteaux par vision locale sans quitter le téléphone.
+- Deux éditions : FOSS 100% hors ligne sans traceur, ou Play avec synchro cloud et conseiller IA optionnels.

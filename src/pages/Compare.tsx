@@ -2,35 +2,41 @@ import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useProjects } from '@/lib/useProjects'
 import { compareProjects, type CompareCandidate } from '@/lib/compare'
+import { useI18n, type MessageKey } from '@/i18n'
 import { LayoutDiagram } from '@/components/LayoutDiagram'
 import { Badge, Callout, Card } from '@/components/ui'
 
-/**
- * Compare projects side by side.
- *
- * Every project is worked out again with the prices in force now, so the
- * comparison answers "what does this cost today" rather than "what did it
- * cost when I saved it".
- */
-
 const MAX_PROJECTS = 4
+
+const METRIC_LABEL_KEYS: Record<string, MessageKey> = {
+  run: 'totalRunLabel',
+  fenceType: 'fenceTypeTitle',
+  height: 'fenceHeightLabel',
+  spacing: 'postSpacingLabel',
+  posts: 'statPostsLabel',
+  sections: 'statSectionsLabel',
+  gates: 'gateOpeningsLabel',
+  bags: 'statConcreteLabel',
+  concreteVolume: 'concreteTitle',
+  materials: 'materialsLabel',
+  labour: 'installedLabourSection',
+  total: 'totalLabel',
+  perFoot: 'perLinearFootLabel',
+}
 
 export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => void }) {
   const { input, includeLabor, priceOverrides, update } = useCalc()
   const { projects } = useProjects()
+  const { t, intlLocale, locale } = useI18n()
   const [selected, setSelected] = useState<string[]>([])
   const [diagramFor, setDiagramFor] = useState<string | null>(null)
 
-  /**
-   * The job on the calculator screen is a candidate too, so it can be set
-   * against a project that was quoted last week.
-   */
   const candidates = useMemo<CompareCandidate[]>(
     () => [
-      { id: 'on-screen', name: 'On screen', input, onScreen: true },
+      { id: 'on-screen', name: t('onScreenName'), input, onScreen: true },
       ...projects.map((p) => ({ id: p.id, name: p.name, input: p.input })),
     ],
-    [projects, input],
+    [projects, input, t],
   )
 
   const comparison = useMemo(() => {
@@ -49,23 +55,20 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
     })
   }
 
-
   const diagramProject = comparison.projects.find((p) => p.id === diagramFor) ?? null
 
   return (
     <div className="space-y-3">
       <Card
-        title="Compare projects"
+        title={t('pageCompare')}
         action={
           <Badge tone={selected.length >= 2 ? 'good' : 'neutral'}>
-            {selected.length} of {MAX_PROJECTS} picked
+            {t('pickedOfMax', { count: selected.length, max: MAX_PROJECTS })}
           </Badge>
         }
       >
         <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-ink-300">
-              Pick two or more. 'On screen' is the job you are quoting now.
-            </p>
+          <p className="text-sm leading-relaxed text-ink-300">{t('comparePickPrompt')}</p>
 
           <ul className="space-y-2">
             {candidates.map((candidate) => {
@@ -79,7 +82,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
                     disabled={full}
                     onClick={() => toggle(candidate.id)}
                     data-testid={`candidate-${candidate.id}`}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors disabled:opacity-40 ${
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-start transition-colors disabled:opacity-40 ${
                       on
                         ? 'border-timber-600/50 bg-timber-500/10'
                         : 'border-ink-800 bg-ink-850 hover:border-ink-700'
@@ -91,42 +94,40 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
                       </span>
                       <span className="mt-0.5 block text-xs text-ink-400">
                         {candidate.onScreen
-                          ? 'The job on the calculator screen'
-                          : `Saved ${new Date(
-                              projects.find((p) => p.id === candidate.id)?.updatedAt ?? 0,
-                            ).toLocaleDateString('en-US')}`}
+                          ? t('onScreenDesc')
+                          : t('savedOnDate', {
+                              date: new Date(
+                                projects.find((p) => p.id === candidate.id)?.updatedAt ?? 0,
+                              ).toLocaleDateString(intlLocale),
+                            })}
                       </span>
                     </span>
-                    {candidate.onScreen && <Badge tone="good">Current job</Badge>}
-                    {on && <Badge tone="good">Picked</Badge>}
+                    {candidate.onScreen && <Badge tone="good">{t('currentJobBadge')}</Badge>}
+                    {on && <Badge tone="good">{t('pickedBadge')}</Badge>}
                   </button>
                 </li>
               )
             })}
           </ul>
 
-          {selected.length < 2 && (
-            <Callout tone="info">
-              Pick at least two.
-            </Callout>
-          )}
+          {selected.length < 2 && <Callout tone="info">{t('pickAtLeastTwo')}</Callout>}
         </div>
       </Card>
 
       {comparison.projects.length >= 2 && (
-        <Card title="Side by side">
+        <Card title={t('sideBySideTitle')}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className="w-32 pb-2 pr-3 text-left text-xs font-semibold text-ink-400">
-                    Measure
+                  <th scope="col" className="w-32 pb-2 pe-3 text-start text-xs font-semibold text-ink-400">
+                    {t('measureCol')}
                   </th>
                   {comparison.projects.map((p) => (
                     <th
                       key={p.id}
                       scope="col"
-                      className="pb-2 pr-3 text-left text-xs font-semibold text-ink-100"
+                      className="pb-2 pe-3 text-start text-xs font-semibold text-ink-100"
                     >
                       {p.name}
                     </th>
@@ -136,13 +137,17 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
               <tbody>
                 {comparison.rows.map((row) => (
                   <tr key={row.key} className="border-t border-ink-800/70 align-top">
-                    <th scope="row" className="py-1.5 pr-3 text-left text-xs font-normal text-ink-400">
-                      {row.label}
+                    <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
+                      {locale === 'en'
+                        ? row.label
+                        : METRIC_LABEL_KEYS[row.key]
+                          ? t(METRIC_LABEL_KEYS[row.key])
+                          : row.label}
                     </th>
                     {row.values.map((value, i) => (
                       <td
                         key={i}
-                        className={`py-1.5 pr-3 tnum ${
+                        className={`py-1.5 pe-3 tnum ${
                           row.best === i ? 'font-semibold text-timber-400' : 'text-ink-100'
                         }`}
                       >
@@ -166,7 +171,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
                   className="btn btn-ghost px-2.5 py-1 text-xs"
                   onClick={() => setDiagramFor(diagramFor === p.id ? null : p.id)}
                 >
-                  {diagramFor === p.id ? 'Hide diagram' : 'Diagram'}
+                  {diagramFor === p.id ? t('hideDiagramBtn') : t('diagramBtn')}
                 </button>
                 <button
                   type="button"
@@ -176,7 +181,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
                     onNavigate('calculator')
                   }}
                 >
-                  Load
+                  {t('loadBtn')}
                 </button>
               </div>
             ))}
@@ -185,20 +190,16 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
       )}
 
       {diagramProject && (
-        <Card title={`${diagramProject.name} - post layout`}>
+        <Card title={t('postLayoutSuffix', { name: diagramProject.name })}>
           <LayoutDiagram result={diagramProject.result} height={200} />
-          <p className="mt-2 text-xs leading-relaxed text-ink-400">
-            The posts along the run.
-          </p>
+          <p className="mt-2 text-xs leading-relaxed text-ink-400">{t('postsAlongRun')}</p>
         </Card>
       )}
 
       {comparison.projects.length >= 2 && (
-        <Card title="What differs">
+        <Card title={t('whatDiffersTitle')}>
           {comparison.differences.length === 0 ? (
-            <Callout tone="info">
-              Nothing differs but the length.
-            </Callout>
+            <Callout tone="info">{t('nothingDiffers')}</Callout>
           ) : (
             <ul className="space-y-1.5">
               {comparison.differences.map((difference) => (

@@ -1,0 +1,13 @@
+Perencana Pagar Pro (Fence Planner Pro) adalah kalkulator andalan bagi kontraktor dan DIY untuk lima jenis pagar: kayu tertutup, bilah kayu, kawat harmonika, vinil, serta tiang & palang. Dirancang 100% andal secara offline di lokasi proyek tanpa wajib daftar akun.
+
+Fitur & Perhitungan Utama:
+- Lima Jenis Pagar: Perhitungan khusus untuk kayu tertutup, pagar bilah, kawat harmonika, vinil, dan pagar palang.
+- Jarak & Jumlah Tiang Akurat: Hitungan tepat tiang jalur, ujung, sudut, dan gerbang lengkap dengan pemotongan jarak.
+- Jadwal Kedalaman Beku 50 Negara Bagian: Kedalaman lubang pondasi yang aman dan kokoh sesuai standar lokal.
+- Hitungan Sak Beton: Estimasi volume dan jumlah sak beton per lubang berdasarkan diameter dan kedalaman.
+- Daftar Material Ukuran Aktual: Daftar papan dan komponen berdasarkan lebar serut aktual, bukan ukuran nominal.
+- Panduan Harga & Buku Harga Sendiri: Ubah seluruh harga material dan upah kerja sesuai pemasok Anda.
+- Output Profesional: Ekspor kutipan PDF bermerek dan daftar belanja CSV dalam sekejap.
+- Simulasi What-If & Bandingkan: Bandingkan proyek berdampingan dan uji variasi tinggi atau jarak tiang.
+- Penghitung Tiang Foto di Perangkat: Hitung tiang pagar dari foto secara lokal tanpa unggah ke server.
+- Dua Edisi: Edisi FOSS 100% offline bebas pelacak, serta edisi Play dengan sinkronisasi cloud dan penasihat AI opsional.

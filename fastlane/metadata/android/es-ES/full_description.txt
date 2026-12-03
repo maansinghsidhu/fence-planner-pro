@@ -1,0 +1,13 @@
+Fence Planner Pro es la calculadora profesional y de bricolaje definitiva para cinco tipos de cercas: madera opaca, madera de estacas, malla ciclónica, vinilo y postes con travesaños. Diseñada para funcionar sin conexión en obra o en el jardín, sin registros obligatorios.
+
+Funciones principales y cálculos:
+- Cinco tipos de cercas: cálculos a medida para madera opaca, estacas, malla ciclónica, vinilo y postes con travesaños.
+- Separación y conteo exacto de postes: algoritmos precisos de postes intermedios, finales, de esquina y de puerta.
+- Tabla de heladas de 50 estados: profundidades mínimas de empotramiento según helada para cimientos firmes.
+- Cálculo de concreto: volumen exacto y número de bolsas por hoyo según diámetro y profundidad.
+- Lista de materiales con medidas reales: madera y herrajes calculados con ancho cepillado real.
+- Guía de precios y lista propia: precios actualizados editables con tu lista personalizada por proveedor.
+- Entregables profesionales: presupuestos en PDF al instante y lista de compra en CSV.
+- Simulador y comparador: compara varios proyectos y evalúa distintas alturas o separaciones.
+- Contador de postes por foto en el dispositivo: cuenta postes desde una foto sin subirla a la nube.
+- Dos ediciones: versión FOSS 100% sin conexión ni rastreadores, o edición Play con respaldo en la nube y asesor IA opcionales.

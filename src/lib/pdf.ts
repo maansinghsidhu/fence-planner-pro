@@ -2,6 +2,8 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { formatInches, formatLength, formatMoney, formatVolume, type FenceResult } from '@/engine'
 import { PRICE_BOOK } from '@/data/prices'
+import { getCurrentLocale, intlLocaleFor, t } from '@/i18n'
+import { materialLineLabel, materialUnitLabel } from '@/i18n/engineDisplay'
 
 const INK: [number, number, number] = [17, 20, 26]
 const MUTED: [number, number, number] = [110, 118, 132]
@@ -20,6 +22,8 @@ export interface QuoteMeta {
  * screen can never disagree.
  */
 export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
+  const locale = getCurrentLocale()
+  const intlLoc = intlLocaleFor(locale)
   const doc = new jsPDF({ unit: 'pt', format: 'letter' })
   const units = result.input.units
   const pageW = doc.internal.pageSize.getWidth()
@@ -33,27 +37,27 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   doc.setTextColor(...INK)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(19)
-  doc.text('Fence Planner Pro', margin, y)
+  doc.text(t('appNameFull'), margin, y)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
   doc.setTextColor(...MUTED)
-  doc.text('Material take-off and quote', margin, y + 15)
+  doc.text(t('pdfSubtitle'), margin, y + 15)
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.setTextColor(...INK)
-  doc.text(meta.projectName || 'Fence estimate', pageW - margin, y, { align: 'right' })
+  doc.text(meta.projectName || t('defaultQuoteName'), pageW - margin, y, { align: 'right' })
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
   doc.setTextColor(...MUTED)
-  const dateText = (meta.date ?? new Date()).toLocaleDateString('en-US', {
+  const dateText = (meta.date ?? new Date()).toLocaleDateString(intlLoc, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   })
-  doc.text(meta.preparedFor ? `For ${meta.preparedFor}` : dateText, pageW - margin, y + 15, {
+  doc.text(meta.preparedFor ? t('pdfPreparedFor', { name: meta.preparedFor }) : dateText, pageW - margin, y + 15, {
     align: 'right',
   })
 
@@ -77,20 +81,24 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   const colW = (pageW - margin * 2) / cols
   const row = (i: number) => margin + colW * i
 
-  L('Total run', formatLength(result.layout.totalRunFt, units), row(0))
-  L('Fence height', formatLength(result.input.heightFt, units), row(1))
-  L('Post spacing', formatLength(result.input.spacingFt, units), row(2))
-  L('Posts', String(result.layout.counts.total), row(3))
+  L(t('totalRunLabel'), formatLength(result.layout.totalRunFt, units), row(0))
+  L(t('fenceHeightLabel'), formatLength(result.input.heightFt, units), row(1))
+  L(t('postSpacingLabel'), formatLength(result.input.spacingFt, units), row(2))
+  L(t('statPostsLabel'), String(result.layout.counts.total), row(3))
   y += 34
-  L('Fence sections', String(result.layout.sections), row(0))
-  L('Concrete', `${result.concrete.bags} bags (${result.concrete.bagLb}lb)`, row(1))
+  L(t('statSectionsLabel'), String(result.layout.sections), row(0))
   L(
-    'Line post hole',
+    t('statConcreteLabel'),
+    `${result.concrete.bags} ${t('unitBags')} (${result.concrete.bagLb}lb)`,
+    row(1),
+  )
+  L(
+    t('pdfLinePostHole'),
     `${formatInches(result.holes.line.holeDiaIn, units)} x ${formatInches(result.holes.line.holeDepthIn, units)}`,
     row(2),
   )
   L(
-    'Gate post hole',
+    t('gatePostHoleLabel'),
     `${formatInches(result.holes.gate.holeDiaIn, units)} x ${formatInches(result.holes.gate.holeDepthIn, units)}`,
     row(3),
   )
@@ -100,16 +108,26 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
   doc.setTextColor(...INK)
-  doc.text('Post hole schedule', margin, y)
+  doc.text(t('pdfPostHoleSchedule'), margin, y)
   y += 8
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin },
-    head: [['Post type', 'Size', 'Hole diameter', 'Embedment', 'Hole depth', 'Post length', 'Concrete each']],
+    head: [
+      [
+        t('pdfPostTypeCol'),
+        t('pdfSizeCol'),
+        t('holeDiameterLabel'),
+        t('embedmentLabel'),
+        t('totalHoleDepthLabel'),
+        t('pdfPostLengthCol'),
+        t('concreteEachLabel'),
+      ],
+    ],
     body: [
       [
-        'Line post',
+        t('pdfLinePost'),
         result.holes.line.postLabel,
         formatInches(result.holes.line.holeDiaIn, units),
         formatInches(result.holes.line.embedIn, units),
@@ -118,7 +136,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
         formatVolume(result.holes.line.concreteFt3, units),
       ],
       [
-        'End / corner post',
+        t('pdfEndCornerPost'),
         result.holes.terminal.postLabel,
         formatInches(result.holes.terminal.holeDiaIn, units),
         formatInches(result.holes.terminal.embedIn, units),
@@ -127,7 +145,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
         formatVolume(result.holes.terminal.concreteFt3, units),
       ],
       [
-        'Gate post',
+        t('pdfGatePost'),
         result.holes.gate.postLabel,
         formatInches(result.holes.gate.holeDiaIn, units),
         formatInches(result.holes.gate.embedIn, units),
@@ -147,7 +165,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
   doc.setTextColor(...INK)
-  doc.text('Material take-off', margin, y)
+  doc.text(t('materialTakeoffTitle'), margin, y)
   y += 8
 
   const body: string[][] = []
@@ -155,13 +173,17 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
     if (m.informational) continue
     // A line with nothing in it looks like a mistake on a customer's copy.
     if (m.qty <= 0) continue
-    body.push([m.label, `${m.qty.toLocaleString('en-US')} ${m.unit}`, m.note ?? ''])
+    body.push([
+      materialLineLabel(m, result.input, locale, t),
+      `${m.qty.toLocaleString(intlLoc)} ${materialUnitLabel(m.unit, t)}`,
+      m.note ?? '',
+    ])
   }
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin },
-    head: [['Material', 'Quantity', 'Note']],
+    head: [[t('pdfMaterialCol'), t('pdfQuantityCol'), t('pdfNoteCol')]],
     body,
     theme: 'grid',
     styles: { fontSize: 8.5, cellPadding: 5, textColor: INK, lineColor: LINE, lineWidth: 0.5 },
@@ -176,7 +198,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
     .filter((l) => l.qty > 0)
     .map((l) => [
       l.label,
-      `${l.qty.toLocaleString('en-US')} ${l.unit}`,
+      `${l.qty.toLocaleString(intlLoc)} ${materialUnitLabel(l.unit, t)}`,
       `${formatMoney(l.unitLow)} - ${formatMoney(l.unitHigh)}`,
       `${formatMoney(l.totalLow)} - ${formatMoney(l.totalHigh)}`,
     ])
@@ -184,7 +206,7 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin },
-    head: [['Item', 'Qty', 'Unit price', 'Total']],
+    head: [[t('pdfItemCol'), t('pdfQtyCol'), t('pdfUnitPriceCol'), t('pdfTotalCol')]],
     body: costRows,
     theme: 'grid',
     styles: { fontSize: 8.5, cellPadding: 5, textColor: INK, lineColor: LINE, lineWidth: 0.5 },
@@ -199,7 +221,10 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
     doc.setFontSize(9)
     doc.setTextColor(...MUTED)
     doc.text(
-      `Installed labour: ${formatMoney(result.cost.laborLow)} to ${formatMoney(result.cost.laborHigh)}`,
+      t('pdfInstalledLabourLine', {
+        low: formatMoney(result.cost.laborLow),
+        high: formatMoney(result.cost.laborHigh),
+      }),
       margin,
       y,
     )
@@ -213,7 +238,10 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   doc.setFontSize(12)
   doc.setTextColor(...TIMBER)
   doc.text(
-    `Estimated total: ${formatMoney(result.cost.totalLow)} to ${formatMoney(result.cost.totalHigh)}`,
+    t('pdfEstimatedTotalLine', {
+      low: formatMoney(result.cost.totalLow),
+      high: formatMoney(result.cost.totalHigh),
+    }),
     margin,
     y,
   )
@@ -221,7 +249,10 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
   doc.setFontSize(8)
   doc.setTextColor(...MUTED)
   doc.text(
-    `Per linear foot: ${formatMoney(result.cost.perFootLow)} to ${formatMoney(result.cost.perFootHigh)}`,
+    t('pdfPerLinearFootLine', {
+      low: formatMoney(result.cost.perFootLow),
+      high: formatMoney(result.cost.perFootHigh),
+    }),
     margin,
     y + 12,
   )
@@ -240,15 +271,13 @@ export function buildQuotePdf(result: FenceResult, meta: QuoteMeta): jsPDF {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7)
     doc.setTextColor(...MUTED)
-    doc.text(
-      'Prices are a budgeting guide, not a quote. Check your supplier for current prices. Fence Planner Pro.',
-      margin,
-      ph - 34,
-    )
+    doc.text(t('pdfFooterDisclaimer'), margin, ph - 34)
     if (sources.length) {
-      doc.text(`Prices not independently sourced: ${sources.join('; ')}.`, margin, ph - 24)
+      doc.text(t('pdfFooterUnsourced', { sources: sources.join('; ') }), margin, ph - 24)
     }
-    doc.text(`Page ${i} of ${pageCount}`, pageW - margin, ph - 34, { align: 'right' })
+    doc.text(t('pdfPageOf', { page: i, total: pageCount }), pageW - margin, ph - 34, {
+      align: 'right',
+    })
   }
 
   return doc

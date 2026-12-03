@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 /**
  * Getting a photo ready to send.
  *
@@ -30,7 +32,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     }
     image.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('That photo could not be read.'))
+      reject(new Error(t('photoReadErr')))
     }
     image.src = url
   })
@@ -49,7 +51,7 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('This device cannot read the photo.')
+  if (!context) throw new Error(t('photoCanvasErr'))
   context.drawImage(image, 0, 0, width, height)
 
   return { dataUrl: canvas.toDataURL('image/jpeg', QUALITY), width, height }

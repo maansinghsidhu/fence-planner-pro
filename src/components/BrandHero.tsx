@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useI18n } from '@/i18n'
 
 /**
  * Custom architectural fence-line & footing blueprint illustration.
@@ -118,6 +119,7 @@ export function ModalSheet({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useI18n()
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -146,7 +148,7 @@ export function ModalSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label={`Close ${title}`}
+            aria-label={t('closeNamed', { title })}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-ink-700 text-ink-300 hover:border-ink-600 hover:text-ink-100"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

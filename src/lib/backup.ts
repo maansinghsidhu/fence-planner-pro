@@ -1,4 +1,5 @@
 import type { FenceInput } from '@/engine'
+import { t } from '@/i18n'
 import {
   listLocalProjects,
   mergeProjects,
@@ -86,16 +87,16 @@ export function parseBackupJson(raw: string): {
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new Error('That file is not valid JSON.')
+    throw new Error(t('backupInvalidJson'))
   }
 
   if (!isPlainObject(parsed)) {
-    throw new Error('Unrecognized backup format.')
+    throw new Error(t('backupUnrecognized'))
   }
 
   const record = parsed as Partial<FenceBackupPayload>
   if (record.app !== 'fence-planner-pro') {
-    throw new Error('This file is not a Fence Planner Pro backup.')
+    throw new Error(t('backupWrongApp'))
   }
 
   const projects = Array.isArray(record.projects) ? record.projects.filter(isValidProject) : []

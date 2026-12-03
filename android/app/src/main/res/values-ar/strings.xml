@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مخطط السياج</string>
+    <string name="title_activity_main">مخطط السياج</string>
+    <string name="shortcut_new_estimate">تقدير جديد</string>
+    <string name="shortcut_new_estimate_long">بدء تقدير السياج</string>
+    <string name="shortcut_saved_projects">المشاريع</string>
+    <string name="shortcut_saved_projects_long">فتح المشاريع المحفوظة</string>
+    <string name="shortcut_measure_photo">قياس بالصورة</string>
+    <string name="shortcut_measure_photo_long">عدّ الأعمدة من صورة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="settings_language_title">اللغة</string>
+</resources>

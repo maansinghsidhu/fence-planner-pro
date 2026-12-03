@@ -1,0 +1,1 @@
+Première version de Fence Planner Pro : 5 types de clôtures, calcul de poteaux et hors-gel, sacs de béton, devis PDF, tarifs personnalisés, comparateur, version FOSS hors ligne et prise en charge complète de 13 langues dont l’arabe RTL.

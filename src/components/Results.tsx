@@ -4,14 +4,23 @@ import {
   formatLength,
   formatMoney,
   formatVolume,
+  type FenceInput,
   type FenceResult,
   type MaterialLine,
 } from '@/engine'
+import { useI18n } from '@/i18n'
+import {
+  materialGroupLabel,
+  materialLineLabel,
+  materialUnitLabel,
+  warningMessage,
+} from '@/i18n/engineDisplay'
 import { Card, Callout, StatTile, Badge } from './ui'
 import { LayoutDiagram } from './LayoutDiagram'
 import { HoleDiagram } from './HoleDiagram'
 
-function MaterialTable({ lines }: { lines: MaterialLine[] }) {
+function MaterialTable({ lines, input }: { lines: MaterialLine[]; input: FenceInput }) {
+  const { locale, intlLocale, t } = useI18n()
   const groups = useMemo(() => {
     const g: Record<string, MaterialLine[]> = {}
     for (const l of lines) {
@@ -28,21 +37,23 @@ function MaterialTable({ lines }: { lines: MaterialLine[] }) {
       {Object.entries(groups).map(([group, items]) => (
         <div key={group}>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-400">
-            {group}
+            {materialGroupLabel(group, t)}
           </p>
           <table className="w-full text-sm">
             <tbody>
               {items.map((m) => (
                 <tr key={m.key} className="border-b border-ink-800/70 last:border-0">
-                  <td className="py-1.5 pr-2 align-top">
-                    <span className="text-ink-100">{m.label}</span>
+                  <td className="py-1.5 pe-2 align-top">
+                    <span className="text-ink-100">{materialLineLabel(m, input, locale, t)}</span>
                     {m.note && (
                       <span className="block text-[11px] leading-snug text-ink-400">{m.note}</span>
                     )}
                   </td>
-                  <td className="py-1.5 text-right align-top font-semibold text-ink-100 tnum whitespace-nowrap">
-                    {m.qty.toLocaleString('en-US')}
-                    <span className="ml-1 text-xs font-normal text-ink-400">{m.unit}</span>
+                  <td className="py-1.5 text-end align-top font-semibold text-ink-100 tnum whitespace-nowrap">
+                    {m.qty.toLocaleString(intlLocale)}
+                    <span className="ms-1 text-xs font-normal text-ink-400">
+                      {materialUnitLabel(m.unit, t)}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -55,6 +66,7 @@ function MaterialTable({ lines }: { lines: MaterialLine[] }) {
 }
 
 export function Results({ result }: { result: FenceResult }) {
+  const { locale, t } = useI18n()
   const units = result.input.units
   const c = result.layout.counts
   const line = result.holes.line
@@ -68,72 +80,80 @@ export function Results({ result }: { result: FenceResult }) {
   return (
     <div className="space-y-3">
       {errors.map((w) => (
-        <Callout key={w.code + w.message} tone="error" title="Cannot continue">
-          {w.message}
+        <Callout key={w.code + w.message} tone="error" title={t('cannotContinueTitle')}>
+          {warningMessage(w, locale, t)}
         </Callout>
       ))}
       {warns.map((w) => (
-        <Callout key={w.code + w.message} tone="warn" title="Check this">
-          {w.message}
+        <Callout key={w.code + w.message} tone="warn" title={t('checkThisTitle')}>
+          {warningMessage(w, locale, t)}
         </Callout>
       ))}
 
       {/* headline */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <StatTile
-          label="Posts"
+          label={t('statPostsLabel')}
           value={String(c.total)}
-          sub={`${c.line} line, ${c.end + c.corner} end/corner, ${c.gate} gate`}
+          sub={t('statPostsSub', {
+            line: c.line,
+            terminal: c.end + c.corner,
+            gate: c.gate,
+          })}
           accent
           testId="stat-posts"
         />
         <StatTile
-          label="Fence sections"
+          label={t('statSectionsLabel')}
           value={String(result.layout.sections)}
-          sub={`${formatLength(result.layout.minSpacingFt, units, { decimals: 2 })} on centre`}
+          sub={t('statSectionsSub', {
+            spacing: formatLength(result.layout.minSpacingFt, units, { decimals: 2 }),
+          })}
           testId="stat-sections"
         />
         <StatTile
-          label="Concrete"
+          label={t('statConcreteLabel')}
           value={`${result.concrete.bags}`}
-          sub={`bags of ${result.concrete.bagLb}lb`}
+          sub={t('statConcreteSub', { lb: result.concrete.bagLb })}
           testId="stat-concrete"
         />
         <StatTile
-          label="Material"
+          label={t('statMaterialLabel')}
           value={formatMoney(result.cost.materialsLow)}
-          sub={`to ${formatMoney(result.cost.materialsHigh)}`}
+          sub={t('statMaterialSub', { high: formatMoney(result.cost.materialsHigh) })}
           testId="stat-material"
         />
       </div>
 
       {/* layout diagram */}
-      <Card title="Layout">
+      <Card title={t('layoutCardTitle')}>
         <LayoutDiagram result={result} />
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
           <div>
-            <p className="text-ink-400">Total run</p>
+            <p className="text-ink-400">{t('totalRunLabel')}</p>
             <p className="font-semibold text-ink-100 tnum" data-testid="total-run">
               {formatLength(result.layout.totalRunFt, units)}
             </p>
           </div>
           <div>
-            <p className="text-ink-400">Fenceable length</p>
+            <p className="text-ink-400">{t('fenceableLengthLabel')}</p>
             <p className="font-semibold text-ink-100 tnum" data-testid="net-run">
               {formatLength(result.layout.netFenceFt, units)}
             </p>
           </div>
           <div>
-            <p className="text-ink-400">Gate openings</p>
+            <p className="text-ink-400">{t('gateOpeningsLabel')}</p>
             <p className="font-semibold text-ink-100 tnum">
               {formatLength(result.layout.gateOpeningFt, units)}
             </p>
           </div>
           <div>
-            <p className="text-ink-400">Spacing</p>
+            <p className="text-ink-400">{t('spacingLabel')}</p>
             <p className="font-semibold text-ink-100 tnum">
-              {formatLength(result.layout.minSpacingFt, units, { decimals: 2 })} to{' '}
-              {formatLength(result.layout.maxSpacingFt, units, { decimals: 2 })}
+              {t('rangeTo', {
+                low: formatLength(result.layout.minSpacingFt, units, { decimals: 2 }),
+                high: formatLength(result.layout.maxSpacingFt, units, { decimals: 2 }),
+              })}
             </p>
           </div>
         </div>
@@ -141,47 +161,43 @@ export function Results({ result }: { result: FenceResult }) {
 
       {/* posts and holes */}
       <Card
-        title="Posts and post holes"
-        action={
-          <Badge tone="neutral">
-            {formatInches(line.holeDiaIn, units)} holes
-          </Badge>
-        }
+        title={t('postsAndHolesCardTitle')}
+        action={<Badge tone="neutral">{t('holesBadge', { size: formatInches(line.holeDiaIn, units) })}</Badge>}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-3">
             <div className="rounded-xl border border-ink-800 bg-ink-850 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-                Line posts ({c.line})
+                {t('linePostsHeader', { count: c.line })}
               </p>
               <p className="mt-1 text-sm font-semibold text-ink-100">{line.postLabel}</p>
               <dl className="mt-2 space-y-1 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Hole diameter</dt>
+                  <dt className="text-ink-400">{t('holeDiameterLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(line.holeDiaIn, units)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Embedment</dt>
+                  <dt className="text-ink-400">{t('embedmentLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(line.embedIn, units)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Total hole depth</dt>
+                  <dt className="text-ink-400">{t('totalHoleDepthLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(line.holeDepthIn, units)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Post length to buy</dt>
+                  <dt className="text-ink-400">{t('postLengthToBuyLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatLength(line.postLengthFt, units, { decimals: 0 })}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Concrete each</dt>
+                  <dt className="text-ink-400">{t('concreteEachLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatVolume(line.concreteFt3, units)}
                   </dd>
@@ -191,24 +207,24 @@ export function Results({ result }: { result: FenceResult }) {
 
             <div className="rounded-xl border border-ink-800 bg-ink-850 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
-                End, corner and gate posts ({c.end + c.corner + c.gate})
+                {t('terminalAndGateHeader', { count: c.end + c.corner + c.gate })}
               </p>
               <dl className="mt-2 space-y-1 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">End / corner hole</dt>
+                  <dt className="text-ink-400">{t('endCornerHoleLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(terminal.holeDiaIn, units)} x{' '}
                     {formatInches(terminal.holeDepthIn, units)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Gate post hole</dt>
+                  <dt className="text-ink-400">{t('gatePostHoleLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(gate.holeDiaIn, units)} x {formatInches(gate.holeDepthIn, units)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ink-400">Gate post embedment</dt>
+                  <dt className="text-ink-400">{t('gatePostEmbedmentLabel')}</dt>
                   <dd className="font-semibold text-ink-100 tnum">
                     {formatInches(gate.embedIn, units)}
                   </dd>
@@ -222,82 +238,93 @@ export function Results({ result }: { result: FenceResult }) {
       </Card>
 
       {/* concrete */}
-      <Card title="Concrete">
+      <Card title={t('concreteTitle')}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatTile
-            label="Bags to buy"
+            label={t('bagsToBuyLabel')}
             value={String(result.concrete.bags)}
-            sub={`${result.concrete.bagLb}lb bags`}
+            sub={t('bagsSub', { lb: result.concrete.bagLb })}
             accent
           />
           <StatTile
-            label="Concrete"
+            label={t('concreteTitle')}
             value={formatVolume(result.concrete.concreteFt3, units, { decimals: 1 })}
-            sub="before the waste allowance"
+            sub={t('concreteBeforeWasteSub')}
           />
           <StatTile
-            label="Gravel base"
+            label={t('gravelBaseStatLabel')}
             value={formatVolume(result.concrete.gravelFt3, units, { decimals: 1 })}
-            sub="drainage at the bottom of each hole"
+            sub={t('gravelBaseSub')}
           />
           <StatTile
-            label="Per hole"
+            label={t('perHoleLabel')}
             value={formatVolume(result.concrete.perHoleFt3, units, { decimals: 2 })}
-            sub="average across all holes"
+            sub={t('perHoleSub')}
           />
         </div>
         <p className="mt-3 text-xs leading-relaxed text-ink-400">
-          Each bag of {result.concrete.bagLb}lb yields {result.concrete.bagYieldFt3} ft3. The bag count
-          pools every hole and includes a {Math.round(result.input.wasteFraction * 100)}% allowance
-          for spillage.
+          {t('concreteFormulaNote', {
+            lb: result.concrete.bagLb,
+            yield: result.concrete.bagYieldFt3,
+            waste: Math.round(result.input.wasteFraction * 100),
+          })}
         </p>
       </Card>
 
       {/* materials */}
-      <Card title="Material take-off">
+      <Card title={t('materialTakeoffTitle')}>
         <div data-testid="material-list">
-          <MaterialTable lines={result.materialLines} />
+          <MaterialTable lines={result.materialLines} input={result.input} />
         </div>
       </Card>
 
       {/* cost */}
-      <Card title="Cost estimate">
+      <Card title={t('costEstimateTitle')}>
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-ink-300">Materials</span>
+            <span className="text-ink-300">{t('materialsLabel')}</span>
             <span className="font-semibold text-ink-100 tnum">
-              {formatMoney(result.cost.materialsLow)} to {formatMoney(result.cost.materialsHigh)}
+              {t('rangeTo', {
+                low: formatMoney(result.cost.materialsLow),
+                high: formatMoney(result.cost.materialsHigh),
+              })}
             </span>
           </div>
           {result.cost.laborLow > 0 && (
             <div className="flex justify-between text-sm">
-              <span className="text-ink-300">Installed labour</span>
+              <span className="text-ink-300">{t('installedLabourSection')}</span>
               <span className="font-semibold text-ink-100 tnum">
-                {formatMoney(result.cost.laborLow)} to {formatMoney(result.cost.laborHigh)}
+                {t('rangeTo', {
+                  low: formatMoney(result.cost.laborLow),
+                  high: formatMoney(result.cost.laborHigh),
+                })}
               </span>
             </div>
           )}
           <div className="flex justify-between border-t border-ink-800 pt-2 text-base">
-            <span className="font-semibold text-ink-100">Total</span>
+            <span className="font-semibold text-ink-100">{t('totalLabel')}</span>
             <span className="font-bold text-timber-400 tnum">
-              {formatMoney(result.cost.totalLow)} to {formatMoney(result.cost.totalHigh)}
+              {t('rangeTo', {
+                low: formatMoney(result.cost.totalLow),
+                high: formatMoney(result.cost.totalHigh),
+              })}
             </span>
           </div>
           <div className="flex justify-between text-xs text-ink-400">
-            <span>Per linear foot</span>
+            <span>{t('perLinearFootLabel')}</span>
             <span className="tnum">
-              {formatMoney(result.cost.perFootLow)} to {formatMoney(result.cost.perFootHigh)}
+              {t('rangeTo', {
+                low: formatMoney(result.cost.perFootLow),
+                high: formatMoney(result.cost.perFootHigh),
+              })}
             </span>
           </div>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink-400">
-          A budgeting guide, not a quote. Prices are ranges from a contractor price guide and every
-          line carries its own source and date.
-        </p>
+        <p className="mt-3 text-xs leading-relaxed text-ink-400">{t('costDisclaimer')}</p>
       </Card>
 
       {/* notes */}
-      <Card title="How these numbers were derived">
+      <Card title={t('derivedTitle')}>
         <ul className="space-y-1.5 text-xs leading-relaxed text-ink-300">
           {result.notes.map((n, i) => (
             <li key={i} className="flex gap-2">
@@ -309,12 +336,12 @@ export function Results({ result }: { result: FenceResult }) {
       </Card>
 
       {infos.length > 0 && (
-        <Card title="Notes">
+        <Card title={t('notesTitle')}>
           <ul className="space-y-1.5 text-xs leading-relaxed text-ink-300">
             {infos.map((w) => (
               <li key={w.code + w.message} className="flex gap-2">
                 <span className="text-timber-500">-</span>
-                <span>{w.message}</span>
+                <span>{warningMessage(w, locale, t)}</span>
               </li>
             ))}
           </ul>

@@ -6,7 +6,10 @@ import { CalcProvider } from './state/CalcContext'
 import { AuthProvider } from './auth/AuthContext'
 import { EntitlementProvider } from './state/EntitlementContext'
 import { PreferencesProvider } from './state/PreferencesContext'
+import { syncNativeLocaleOnBoot } from './i18n'
 import './index.css'
+
+void syncNativeLocaleOnBoot()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Root element not found')

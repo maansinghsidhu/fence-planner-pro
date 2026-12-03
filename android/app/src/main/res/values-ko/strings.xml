@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">펜스 플래너</string>
+    <string name="title_activity_main">펜스 플래너</string>
+    <string name="shortcut_new_estimate">새 견적</string>
+    <string name="shortcut_new_estimate_long">울타리 견적 시작</string>
+    <string name="shortcut_saved_projects">프로젝트</string>
+    <string name="shortcut_saved_projects_long">저장된 프로젝트 열기</string>
+    <string name="shortcut_measure_photo">사진 측정</string>
+    <string name="shortcut_measure_photo_long">사진에서 기둥 수 세기</string>
+    <string name="nav_settings">설정</string>
+    <string name="settings_language_title">언어</string>
+</resources>
