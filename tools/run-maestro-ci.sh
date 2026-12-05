@@ -141,7 +141,9 @@ for LOCALE in "${LOCALES[@]}"; do
 done
 
 adb shell cmd locale set-app-locales "$APP_ID" --locales "" || true
-rm -rf maestro-artifacts/raw_sessions maestro-artifacts/raw_i18n
+if [ "$MAESTRO_EXIT" -eq 0 ]; then
+  rm -rf maestro-artifacts/raw_sessions maestro-artifacts/raw_i18n
+fi
 
 echo "Generating contact sheets with Pillow..."
 if ! python3 -c "import PIL" 2>/dev/null; then

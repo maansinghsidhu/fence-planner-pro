@@ -1,4 +1,5 @@
 appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: true
@@ -13,17 +14,25 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Show results.*"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Show results.*"
 - extendedWaitUntil:
-    visible: "Fence sections"
+    visible: "Hide results"
     timeout: 10000
+- scrollUntilVisible:
+    element: "Fence sections"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    speed: 60
 - takeScreenshot: maestro-artifacts/buttons/17_calc_results_expanded
 
 - scrollUntilVisible:
     element: "How these numbers were derived"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - takeScreenshot: maestro-artifacts/buttons/18_calc_derived_notes
@@ -32,9 +41,11 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Save and share"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
-- tapOn: "Back garden fence"
+- tapOn:
+    id: "project-name"
 - inputText: "Oak Backyard"
 - hideKeyboard
 - tapOn: "Save to this device"
@@ -67,15 +78,18 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Fence type"
     direction: UP
+    centerElement: true
     timeout: 30000
     speed: 70
 - tapOn: "(?s).*Wood picket.*"
 - scrollUntilVisible:
     element: "Save and share"
     direction: DOWN
+    centerElement: true
     timeout: 30000
     speed: 70
-- tapOn: "Oak Backyard"
+- tapOn:
+    id: "project-name"
 - eraseText: 20
 - inputText: "Cedar Front"
 - hideKeyboard
@@ -97,6 +111,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Compare projects"
     direction: DOWN
+    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Compare projects"
@@ -113,6 +128,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Diagram"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn:

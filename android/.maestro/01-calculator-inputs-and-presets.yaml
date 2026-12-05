@@ -1,4 +1,5 @@
 appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: true
@@ -25,6 +26,9 @@ appId: app.fenceplanner.pro
     visible: ".*ft.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/03_calc_imperial_units
+
+# Collapse Fence runs temporarily so Height and spacing note is visible below presets
+- tapOn: "Fence runs"
 
 # Exercise all 5 fence presets and verify preset-specific options/notes update
 - tapOn: "(?s).*Wood picket.*"
@@ -57,10 +61,12 @@ appId: app.fenceplanner.pro
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/08_calc_preset_privacy
 
-# Add gate opening, add second run, toggle closed perimeter, then remove run
+# Re-expand Fence runs and exercise gates, multi-run, closed perimeter, remove run
+- tapOn: "Fence runs"
 - scrollUntilVisible:
     element: ".*Add gate opening.*"
     direction: DOWN
+    centerElement: true
     timeout: 20000
     speed: 65
 - tapOn: ".*Add gate opening.*"
@@ -74,6 +80,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: ".*Add a run.*"
     direction: DOWN
+    centerElement: true
     timeout: 20000
     speed: 65
 - tapOn: ".*Add a run.*"
@@ -85,6 +92,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Closed perimeter"
     direction: DOWN
+    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Closed perimeter"
@@ -95,6 +103,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Run 2"
     direction: UP
+    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Remove"
@@ -105,6 +114,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Posts and holes"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Posts and holes"
@@ -116,6 +126,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Concrete"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Concrete"
@@ -132,6 +143,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Materials"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Materials"
@@ -145,6 +157,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Waste and prices"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Waste and prices"

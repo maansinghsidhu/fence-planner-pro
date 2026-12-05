@@ -1,4 +1,5 @@
 appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: false
@@ -34,6 +35,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "App Preferences"
     direction: DOWN
+    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Light"
@@ -48,12 +50,14 @@ appId: app.fenceplanner.pro
     visible: "(?s).*Español.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/39_settings_language_picker
-- tapOn: "Close Language"
+- tapOn:
+    id: "modal-close-btn"
 
 # Scroll to Data & Privacy -> Export JSON backup, Reset preferences modal, Legal modals
 - scrollUntilVisible:
     element: "Data & Privacy"
     direction: DOWN
+    centerElement: true
     timeout: 20000
     speed: 65
 - tapOn: "Export JSON backup"
@@ -76,6 +80,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "About & Support"
     direction: DOWN
+    centerElement: true
     timeout: 20000
     speed: 65
 - tapOn: "Privacy Policy"
@@ -83,14 +88,16 @@ appId: app.fenceplanner.pro
     visible: "(?s).*Local-first calculator:.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/42_settings_privacy_modal
-- tapOn: "Close Privacy Policy"
+- tapOn:
+    id: "modal-close-btn"
 
 - tapOn: "Open-source licenses"
 - extendedWaitUntil:
-    visible: ".*MIT License.*"
+    visible: "(?s).*MIT License.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/43_settings_licenses_modal
-- tapOn: "Close Open-Source Licenses"
+- tapOn:
+    id: "modal-close-btn"
 
 - tapOn: "Share app"
 - waitForAnimationToEnd

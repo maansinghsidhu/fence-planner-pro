@@ -1,4 +1,5 @@
 appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: false
@@ -13,12 +14,14 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Waste and prices"
     direction: DOWN
+    centerElement: true
     timeout: 30000
     speed: 70
 - tapOn: "Waste and prices"
 - scrollUntilVisible:
     element: "Open your price book"
     direction: DOWN
+    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Open your price book"
@@ -31,13 +34,15 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Find a price"
     direction: DOWN
+    centerElement: true
     timeout: 15000
     speed: 60
-- tapOn: "post, board, concrete..."
+- tapOn:
+    id: "price-filter"
 - inputText: "cedar"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: ".*cedar.*"
+    visible: "(?i).*cedar.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/29_pricebook_filtered
 
@@ -49,6 +54,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "What if"
     direction: DOWN
+    centerElement: true
     timeout: 30000
     speed: 70
 - tapOn: "What if"
@@ -72,6 +78,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Ask the advisor"
     direction: DOWN
+    centerElement: true
     timeout: 30000
     speed: 70
 - tapOn: "Ask the advisor"
@@ -89,6 +96,7 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Use this in the calculator"
     direction: DOWN
+    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn: "Use this in the calculator"
