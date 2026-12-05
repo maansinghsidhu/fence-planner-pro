@@ -114,8 +114,9 @@ export function applyLocaleTag(rawTag: string, syncNative = true): SupportedLoca
 export async function syncNativeLocaleOnBoot(): Promise<void> {
   try {
     const res = await AppLocale.getLocale()
-    const nativeTag = normalizeLocaleTag(res?.tag)
-    if (nativeTag && nativeTag !== currentSelectedTag) {
+    if (!res || typeof res.tag !== 'string') return
+    const nativeTag = normalizeLocaleTag(res.tag)
+    if (nativeTag !== currentSelectedTag) {
       applyLocaleTag(nativeTag, false)
     }
   } catch {

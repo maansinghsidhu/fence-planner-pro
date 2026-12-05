@@ -10,9 +10,12 @@ import {
 } from '@/engine'
 import { useI18n } from '@/i18n'
 import {
+  localizedDerivedNotes,
   materialGroupLabel,
   materialLineLabel,
+  materialLineNote,
   materialUnitLabel,
+  postLabelDisplay,
   warningMessage,
 } from '@/i18n/engineDisplay'
 import { Card, Callout, StatTile, Badge } from './ui'
@@ -41,22 +44,27 @@ function MaterialTable({ lines, input }: { lines: MaterialLine[]; input: FenceIn
           </p>
           <table className="w-full text-sm">
             <tbody>
-              {items.map((m) => (
-                <tr key={m.key} className="border-b border-ink-800/70 last:border-0">
-                  <td className="py-1.5 pe-2 align-top">
-                    <span className="text-ink-100">{materialLineLabel(m, input, locale, t)}</span>
-                    {m.note && (
-                      <span className="block text-[11px] leading-snug text-ink-400">{m.note}</span>
-                    )}
-                  </td>
-                  <td className="py-1.5 text-end align-top font-semibold text-ink-100 tnum whitespace-nowrap">
-                    {m.qty.toLocaleString(intlLocale)}
-                    <span className="ms-1 text-xs font-normal text-ink-400">
-                      {materialUnitLabel(m.unit, t)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {items.map((m) => {
+                const localizedNote = materialLineNote(m, input, locale, t)
+                return (
+                  <tr key={m.key} className="border-b border-ink-800/70 last:border-0">
+                    <td className="py-1.5 pe-2 align-top">
+                      <span className="text-ink-100">{materialLineLabel(m, input, locale, t)}</span>
+                      {localizedNote && (
+                        <span className="block text-[11px] leading-snug text-ink-400">
+                          {localizedNote}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-1.5 text-end align-top font-semibold text-ink-100 tnum whitespace-nowrap">
+                      {m.qty.toLocaleString(intlLocale)}
+                      <span className="ms-1 text-xs font-normal text-ink-400">
+                        {materialUnitLabel(m.unit, t)}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -76,17 +84,18 @@ export function Results({ result }: { result: FenceResult }) {
   const errors = result.warnings.filter((w) => w.level === 'error')
   const warns = result.warnings.filter((w) => w.level === 'warn')
   const infos = result.warnings.filter((w) => w.level === 'info')
+  const derivedNotes = localizedDerivedNotes(result, locale, t)
 
   return (
     <div className="space-y-3">
       {errors.map((w) => (
         <Callout key={w.code + w.message} tone="error" title={t('cannotContinueTitle')}>
-          {warningMessage(w, locale, t)}
+          {warningMessage(w, locale, t, result.input)}
         </Callout>
       ))}
       {warns.map((w) => (
         <Callout key={w.code + w.message} tone="warn" title={t('checkThisTitle')}>
-          {warningMessage(w, locale, t)}
+          {warningMessage(w, locale, t, result.input)}
         </Callout>
       ))}
 
@@ -170,7 +179,9 @@ export function Results({ result }: { result: FenceResult }) {
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-400">
                 {t('linePostsHeader', { count: c.line })}
               </p>
-              <p className="mt-1 text-sm font-semibold text-ink-100">{line.postLabel}</p>
+              <p className="mt-1 text-sm font-semibold text-ink-100">
+                {postLabelDisplay(line.postLabel, result.input, locale, t)}
+              </p>
               <dl className="mt-2 space-y-1 text-xs">
                 <div className="flex justify-between">
                   <dt className="text-ink-400">{t('holeDiameterLabel')}</dt>
@@ -326,7 +337,7 @@ export function Results({ result }: { result: FenceResult }) {
       {/* notes */}
       <Card title={t('derivedTitle')}>
         <ul className="space-y-1.5 text-xs leading-relaxed text-ink-300">
-          {result.notes.map((n, i) => (
+          {derivedNotes.map((n, i) => (
             <li key={i} className="flex gap-2">
               <span className="text-timber-500">-</span>
               <span>{n}</span>
@@ -341,7 +352,7 @@ export function Results({ result }: { result: FenceResult }) {
             {infos.map((w) => (
               <li key={w.code + w.message} className="flex gap-2">
                 <span className="text-timber-500">-</span>
-                <span>{warningMessage(w, locale, t)}</span>
+                <span>{warningMessage(w, locale, t, result.input)}</span>
               </li>
             ))}
           </ul>

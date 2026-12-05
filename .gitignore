@@ -44,6 +44,8 @@ e2e/.artifacts/
 playwright-report/
 test-results/
 coverage/
+.qa-artifacts/
+maestro-artifacts/
 
 # Editor and OS noise
 .vscode/*

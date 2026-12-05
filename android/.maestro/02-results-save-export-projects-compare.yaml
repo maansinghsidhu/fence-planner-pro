@@ -1,0 +1,144 @@
+appId: app.fenceplanner.pro
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 25000
+
+# Expand mobile results breakdown via Show results toggle
+- tapOn: "Show results.*"
+- extendedWaitUntil:
+    visible: "Material take-off"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/17_calc_results_expanded
+
+- scrollUntilVisible:
+    element: "How these numbers were derived"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/18_calc_derived_notes
+
+# Name project, save to device, export PDF, export CSV shopping list, and open Print
+- scrollUntilVisible:
+    element: "Save and share"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Back garden fence"
+- inputText: "Oak Backyard"
+- hideKeyboard
+- tapOn: "Save to this device"
+- extendedWaitUntil:
+    visible: "Saved on this device."
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/19_calc_project_saved
+
+- tapOn: "PDF / share quote"
+- extendedWaitUntil:
+    visible: "Quote downloaded as a PDF."
+    timeout: 12000
+- takeScreenshot: maestro-artifacts/buttons/20_calc_pdf_quote
+
+- tapOn: "Shopping list"
+- extendedWaitUntil:
+    visible: "Shopping list downloaded as CSV."
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/21_calc_shopping_list_csv
+
+- tapOn: "Print"
+- waitForAnimationToEnd
+- takeScreenshot: maestro-artifacts/buttons/22_calc_print_dialog
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Save and share"
+    timeout: 10000
+
+# Create a second project so Compare has 2+ projects
+- scrollUntilVisible:
+    element: "Fence type"
+    direction: UP
+    timeout: 12000
+- tapOn: "Wood picket"
+- scrollUntilVisible:
+    element: "Save and share"
+    direction: DOWN
+    timeout: 12000
+- tapOn: "Oak Backyard"
+- eraseText: 20
+- inputText: "Cedar Front"
+- hideKeyboard
+- tapOn: "Save to this device"
+- extendedWaitUntil:
+    visible: "Saved on this device."
+    timeout: 10000
+
+# Navigate to Projects tab, verify saved items, Load Oak Backyard -> navigates to Calculator
+- tapOn: "Projects"
+- extendedWaitUntil:
+    visible: "Saved projects"
+    timeout: 10000
+- assertVisible: "Oak Backyard"
+- assertVisible: "Cedar Front"
+- takeScreenshot: maestro-artifacts/buttons/23_projects_list
+
+# Open Compare projects from Projects tab
+- scrollUntilVisible:
+    element: "Compare projects"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Compare projects"
+- extendedWaitUntil:
+    visible: "0 of 4 picked"
+    timeout: 10000
+- tapOn: "On screen"
+- tapOn: "Oak Backyard"
+- extendedWaitUntil:
+    visible: "Side by side"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/24_compare_side_by_side
+
+- scrollUntilVisible:
+    element: "Diagram"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Diagram"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*post layout"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/25_compare_diagram
+
+# Test Load from Compare -> navigates to Calculator
+- tapOn:
+    text: "Load"
+    index: 0
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/26_compare_loaded_calc
+
+# Test Load and Delete on Projects tab
+- tapOn: "Projects"
+- extendedWaitUntil:
+    visible: "Oak Backyard"
+    timeout: 10000
+- tapOn:
+    text: "Load"
+    index: 1
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 10000
+
+- tapOn: "Projects"
+- extendedWaitUntil:
+    visible: "Cedar Front"
+    timeout: 10000
+- tapOn:
+    text: "Delete"
+    index: 0
+- assertNotVisible: "Cedar Front"
+- takeScreenshot: maestro-artifacts/buttons/27_projects_after_delete

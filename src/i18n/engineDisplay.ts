@@ -1,5 +1,30 @@
-import type { FenceInput, FenceType, MaterialLine, Warning } from '@/engine'
-import { BOARD_PROFILES, CHAIN_LINE_POSTS, CHAIN_TERMINAL_POSTS, FABRIC_ROLL_FT, RAIL_LENGTH_FOR_SPACING, RAIL_POST_LENGTHS_FT, RAIL_STOCK_LENGTHS_FT, TENSION_WIRE_COIL_FT, railsPerSection } from '@/engine/constants'
+import {
+  formatInches,
+  formatLength,
+  type FenceInput,
+  type FenceResult,
+  type FenceType,
+  type MaterialLine,
+  type Warning,
+} from '@/engine'
+import {
+  BOARD_PROFILES,
+  CHAIN_LINE_POSTS,
+  CHAIN_TERMINAL_POSTS,
+  FABRIC_ROLL_FT,
+  FROST_BUFFER_IN,
+  MAX_SPACING_FT,
+  MIN_EMBED_IN,
+  RAIL_LENGTH_FOR_SPACING,
+  RAIL_POST_LENGTHS_FT,
+  RAIL_STOCK_LENGTHS_FT,
+  SOLID_WIND_MAX_SPACING_FT,
+  TENSION_WIRE_COIL_FT,
+  TIES_PER_LINE_POST,
+  VINYL_PANEL_WIDTHS_FT,
+  railsPerSection,
+} from '@/engine/constants'
+import { embedDepthIn } from '@/engine/holes'
 import { railPlan } from '@/engine/materials'
 import type { MessageKey, SupportedLocale } from './index'
 
@@ -228,8 +253,14 @@ export function materialLineLabel(
   return line.label
 }
 
-export function warningMessage(warning: Warning, locale: SupportedLocale, t: Translator): string {
+export function warningMessage(
+  warning: Warning,
+  locale: SupportedLocale,
+  t: Translator,
+  input?: FenceInput,
+): string {
   if (locale === 'en') return warning.message
+  const units = input?.units ?? 'imperial'
   switch (warning.code) {
     case 'no_segments':
       return t('warnNoSegments')
@@ -239,9 +270,215 @@ export function warningMessage(warning: Warning, locale: SupportedLocale, t: Tra
       return t('warnTerminalNotLarger')
     case 'spacing_slats_reduced':
       return t('warnSpacingSlats')
+    case 'spacing_above_material_max': {
+      const max = input ? MAX_SPACING_FT[input.fenceType] ?? 8 : 8
+      return t('warnSpacingAboveMax', {
+        from: formatLength(input?.spacingFt ?? max, units, { decimals: units === 'metric' ? 2 : 0 }),
+        max: formatLength(max, units, { decimals: units === 'metric' ? 2 : 0 }),
+      })
+    }
+    case 'spacing_wind_reduced':
+      return t('warnSpacingWind', {
+        max: formatLength(SOLID_WIND_MAX_SPACING_FT, units, { decimals: units === 'metric' ? 2 : 0 }),
+        height: formatLength(input?.heightFt ?? 6, units, { decimals: units === 'metric' ? 2 : 0 }),
+        exposure: input?.exposure ?? 'C',
+      })
+    case 'spacing_vinyl_panel': {
+      const panel =
+        input && VINYL_PANEL_WIDTHS_FT.includes(input.panelWidthFt) ? input.panelWidthFt : 8
+      return t('warnSpacingVinyl', {
+        panel: formatLength(panel, units, { decimals: units === 'metric' ? 2 : 0 }),
+      })
+    }
     default:
       return warning.message
   }
+}
+
+export function postLabelDisplay(
+  rawLabel: string,
+  input: FenceInput,
+  locale: SupportedLocale,
+  t: Translator,
+): string {
+  if (locale === 'en') return rawLabel
+  switch (input.fenceType) {
+    case 'wood-privacy':
+    case 'wood-picket':
+      return rawLabel
+    case 'chain-link':
+      return t('postLabelChainLine', { spec: CHAIN_LINE_POSTS['1-5/8'].label })
+    case 'vinyl':
+      return t('postLabelVinylLine')
+    case 'rail':
+      return t('postLabelRailLine')
+  }
+}
+
+export function materialLineNote(
+  line: MaterialLine,
+  input: FenceInput,
+  locale: SupportedLocale,
+  t: Translator,
+): string | undefined {
+  if (!line.note) return undefined
+  if (locale === 'en') return line.note
+  const units = input.units
+
+  if (input.fenceType === 'wood-privacy' || input.fenceType === 'wood-picket') {
+    const profile = BOARD_PROFILES[input.boardProfile]
+    const gapIn = Math.max(0, input.boardGapIn)
+    const rows = Math.max(1, Math.ceil(input.heightFt / profile.lengthFt))
+    const rail = railPlan(1, input.heightFt, input.spacingFt)
+    switch (line.key) {
+      case 'posts.line':
+        return t('noteAboveGrade', { h: formatLength(input.heightFt, units, { decimals: units === 'metric' ? 2 : 0 }) })
+      case 'posts.terminal':
+        return t('noteOneSizeUp')
+      case 'posts.gate':
+        return t('noteSetDeeper')
+      case 'boards':
+        return t('noteBoardSpecs', {
+          width: formatInches(profile.actualIn, units),
+          gap: formatInches(gapIn, units),
+          rows,
+        })
+      case 'rails':
+        return t('noteRailsPerSec', {
+          count: rail.railsPerSection,
+          len: formatLength(input.spacingFt, units, { decimals: units === 'metric' ? 2 : 0 }),
+        })
+      case 'rails.stock':
+        return t('noteBaysPerStick', { count: rail.baysPerStick })
+      case 'fasteners.screws':
+        return t('noteScrewsSpec')
+      case 'hardware.gate':
+        return t('noteGateHardwareSpec')
+    }
+  } else if (input.fenceType === 'chain-link') {
+    const sleevesMatch = /^(\d+)\s+sleeve/i.exec(line.note)
+    switch (line.key) {
+      case 'posts.line':
+        return t('noteChainSetBelow')
+      case 'posts.gate':
+        return t('noteSetDeeper')
+      case 'fabric':
+        return t('noteChainFabricNote')
+      case 'rail.top':
+        return t('noteChainSleeves', { count: sleevesMatch ? Number(sleevesMatch[1]) : 0 })
+      case 'ties':
+        return t('noteWireTiesNote', { ties: TIES_PER_LINE_POST })
+      case 'tension.bars':
+        return t('noteTensionBarsNote')
+      case 'tension.bands':
+        return t('noteTensionBandsNote', { count: Math.max(0, input.fabricHeightFt - 1) })
+      case 'slats':
+        return t('noteSlatsPrivacy')
+    }
+  } else if (input.fenceType === 'vinyl') {
+    switch (line.key) {
+      case 'posts.gate':
+        return t('noteSetDeeper')
+      case 'panels':
+        return t('noteVinylPanelSpec', {
+          width: formatLength(input.panelWidthFt, units, { decimals: units === 'metric' ? 2 : 0 }),
+        })
+    }
+  } else if (input.fenceType === 'rail') {
+    const railCount = input.railType === '2-rail' ? 2 : 3
+    const railLen = RAIL_LENGTH_FOR_SPACING[input.railSpacingFt] ?? input.railSpacingFt
+    const stickLen = RAIL_STOCK_LENGTHS_FT.find((s) => s >= railLen - 1e-9) ?? 16
+    switch (line.key) {
+      case 'posts.line':
+      case 'posts.terminal':
+      case 'posts.gate':
+        return t('noteRailHoleType', { count: railCount })
+      case 'rails.stock':
+        return t('noteRailStockNote', {
+          len: formatLength(stickLen, units, { decimals: units === 'metric' ? 2 : 0 }),
+        })
+    }
+  }
+  return line.note
+}
+
+export function localizedDerivedNotes(
+  result: FenceResult,
+  locale: SupportedLocale,
+  t: Translator,
+): string[] {
+  if (locale === 'en') return result.notes
+  const { input, layout, holes, concrete } = result
+  const units = input.units
+  const heightFt = input.fenceType === 'chain-link' ? input.fabricHeightFt : input.heightFt
+  const embedFt =
+    embedDepthIn({
+      fenceType: input.fenceType,
+      heightFt,
+      frostDepthIn: input.frostDepthIn,
+      gravelBaseIn: input.gravelBaseIn,
+      embedBasis: input.embedBasis,
+      fabricHeightFt: input.fabricHeightFt,
+    }) / 12
+  const maxForType = MAX_SPACING_FT[input.fenceType] ?? 8
+  const effectiveSp =
+    layout.maxSpacingFt > 0 ? Math.min(input.spacingFt, maxForType) : Math.min(input.spacingFt, maxForType)
+
+  const out: string[] = []
+  const spacingStr = formatLength(effectiveSp, units, { decimals: units === 'metric' ? 2 : 1 })
+  const reqStr = formatLength(input.spacingFt, units, { decimals: units === 'metric' ? 2 : 1 })
+  out.push(
+    Math.abs(effectiveSp - input.spacingFt) > 0.01
+      ? t('noteSpacingTrimmed', { spacing: spacingStr, requested: reqStr })
+      : t('noteSpacingSummary', { spacing: spacingStr }),
+  )
+  out.push(
+    t('noteEmbedSummary', {
+      embed: formatLength(embedFt, units, { decimals: 2 }),
+      height: formatLength(heightFt, units, { decimals: units === 'metric' ? 2 : 1 }),
+      third: formatLength(heightFt / 3, units, { decimals: 2 }),
+      min: formatLength(MIN_EMBED_IN / 12, units, { decimals: 2 }),
+      frost: formatLength((input.frostDepthIn + FROST_BUFFER_IN) / 12, units, { decimals: 2 }),
+    }),
+  )
+  out.push(
+    t('noteHoleDiameter', {
+      dia: formatInches(holes.line.holeDiaIn, units),
+      postWidth: formatInches(holes.line.postWidthIn, units),
+      minConc: formatInches(2, units),
+    }),
+  )
+  out.push(
+    t('noteConcreteSummary', {
+      bags: concrete.bags,
+      lb: concrete.bagLb,
+      holes: layout.counts.total,
+      yield: concrete.bagYieldFt3,
+    }),
+  )
+  if (layout.minSpacingFt > 0) {
+    out.push(
+      t('noteActualSpacing', {
+        min: formatLength(layout.minSpacingFt, units, { decimals: 2 }),
+        max: formatLength(layout.maxSpacingFt, units, { decimals: 2 }),
+      }),
+    )
+  }
+  if (input.fenceType === 'wood-privacy' || input.fenceType === 'wood-picket') {
+    out.push(t('noteDressedBoards'))
+  }
+  return out
+}
+
+export function priceSourceDisplay(
+  source: string,
+  locale: SupportedLocale,
+  t: Translator,
+): string {
+  if (locale === 'en') return source
+  if (source === 'Visual Fence Pro cost guide') return t('priceSourceGuide')
+  if (source === 'no published source - placeholder') return t('priceSourcePlaceholder')
+  return source
 }
 
 export function localizedRailsPerSection(heightFt: number): number {

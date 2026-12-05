@@ -754,6 +754,59 @@ export const en = {
   speciesTreatedAdj: 'Treated',
   speciesCedarAdj: 'Cedar',
   speciesLocustAdj: 'Locust',
+
+  // Additional localized UI, notes, print & CSV export
+  languageAutoShort: 'Auto',
+  unitInShort: 'in',
+  shoppingListDownloadedCallout: 'Shopping list downloaded as CSV.',
+  shoppingListSharedCallout: 'Shopping list shared.',
+  shoppingListErrorCallout: 'Could not export the shopping list.',
+  printStartedCallout: 'Print dialog opened.',
+  printErrorCallout: 'Could not open print dialog.',
+  cameraCloudAiPausedErr:
+    'The phone could not count the posts reliably from this photo, and Cloud AI vision requires Pro. Enter the post count manually below or view plans in Settings.',
+  warnSpacingAboveMax: 'Spacing was reduced from {from} to {max}, the maximum for this fence type.',
+  warnSpacingWind:
+    'Spacing was reduced to {max} for a solid fence with a {height} height in {exposure} exposure.',
+  warnSpacingVinyl:
+    'Spacing was reduced to the {panel} vinyl panel width. Vinyl panels set the post spacing.',
+  noteSpacingSummary: 'Post spacing {spacing} on centre.',
+  noteSpacingTrimmed: 'Post spacing {spacing} on centre (trimmed from {requested}).',
+  noteEmbedSummary:
+    'Embed depth {embed} below grade: one third of {height} is {third}, the minimum is {min}, and the frost line needs {frost}.',
+  noteHoleDiameter:
+    'Hole diameter {dia} for line posts (three times the actual {postWidth} post width, with a {minConc} minimum of concrete on every side).',
+  noteConcreteSummary:
+    'Concrete {bags} bags of {lb}lb for {holes} holes at {yield} ft3 per bag.',
+  noteActualSpacing: 'Actual on-centre spacing after dividing each run: {min} to {max}.',
+  noteDressedBoards:
+    'Board counts use the actual dressed width (a 1x6 is 5.5in, not 6in), which is 6-9% more boards than a nominal-width count.',
+  postLabelVinylLine: '5x5 routed vinyl post',
+  postLabelRailLine: '6in round line post',
+  postLabelChainLine: '{spec} line post',
+  noteAboveGrade: '{h} above grade',
+  noteOneSizeUp: 'One size up from line posts',
+  noteSetDeeper: 'Set 6in deeper than line posts',
+  noteBoardSpecs: '{width} actual width, {gap} gap, {rows} row(s)',
+  noteRailsPerSec: '{count} per section, cut to {len}',
+  noteBaysPerStick: '{count} bay(s) per stick',
+  noteScrewsSpec: '1-5/8 to 2in for boards, 3in for rails',
+  noteGateHardwareSpec: 'Self-closing and self-latching for pools',
+  noteChainSetBelow: 'Set 2in below fabric height',
+  noteChainFabricNote: 'Includes 5% for splices and trim',
+  noteChainSleeves: '{count} sleeve connectors',
+  noteWireTiesNote: '{ties} per line post, 1 per 24in of rail',
+  noteTensionBarsNote: '1 per fabric end',
+  noteTensionBandsNote: '{count} per bar',
+  noteSlatsPrivacy: '85-90% privacy',
+  noteVinylPanelSpec: '{width} wide, step-cut to fit',
+  noteRailHoleType: '{count}-hole posts',
+  noteRailStockNote: '{len} stock',
+  compareDiffFmt: '{label}: {values}',
+  compareDiffVs: ' vs ',
+  compareDiffWaste: 'Waste allowance',
+  priceSourceGuide: 'Visual Fence Pro cost guide',
+  priceSourcePlaceholder: 'Estimated guide range (editable)',
 } as const
 
 export type MessageKey = keyof typeof en

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   BOARD_PROFILES,
   CONCRETE_BAGS,
+  formatLength,
   MAX_SPACING_FT,
   type BoardProfile,
   type ChainLinkCoating,
@@ -386,7 +387,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
             label={t('gravelBaseLabel')}
             value={input.gravelBaseIn}
             onChange={(v) => update({ gravelBaseIn: v })}
-            unit="in"
+            unit={t('unitInShort')}
             min={0}
             max={12}
             hint={t('gravelBaseHint')}
@@ -454,7 +455,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 label={t('boardGapLabel')}
                 value={input.boardGapIn}
                 onChange={(v) => update({ boardGapIn: v })}
-                unit="in"
+                unit={t('unitInShort')}
                 min={0}
                 max={4}
                 step={0.25}
@@ -524,8 +525,8 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 value={String(input.panelWidthFt)}
                 onChange={(v) => update({ panelWidthFt: Number(v) as 6 | 8 })}
                 options={[
-                  { value: '6', label: '6ft' },
-                  { value: '8', label: '8ft' },
+                  { value: '6', label: formatLength(6, units, { decimals: units === 'metric' ? 2 : 0 }) },
+                  { value: '8', label: formatLength(8, units, { decimals: units === 'metric' ? 2 : 0 }) },
                 ]}
               />
               <SelectField
@@ -578,8 +579,8 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
                 value={String(input.railSpacingFt)}
                 onChange={(v) => update({ railSpacingFt: Number(v) as 8 | 10, spacingFt: Number(v) })}
                 options={[
-                  { value: '8', label: '8ft' },
-                  { value: '10', label: '10ft' },
+                  { value: '8', label: formatLength(8, units, { decimals: units === 'metric' ? 2 : 0 }) },
+                  { value: '10', label: formatLength(10, units, { decimals: units === 'metric' ? 2 : 0 }) },
                 ]}
               />
               <SelectField

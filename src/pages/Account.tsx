@@ -390,7 +390,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             >
               <span className="text-sm font-medium text-ink-100">{currentLanguageLabel}</span>
               <span className="text-xs font-semibold text-timber-400">
-                {selectedTag || 'Auto'}
+                {selectedTag || t('languageAutoShort')}
               </span>
             </button>
             <p className="mt-1 text-xs leading-relaxed text-ink-400">{t('languagePickerHint')}</p>
@@ -597,7 +597,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             }`}
           >
             <span className="text-sm font-semibold">{t('languageSystemDefault')}</span>
-            {selectedTag === SYSTEM_DEFAULT_TAG && <Badge tone="good">Auto</Badge>}
+            {selectedTag === SYSTEM_DEFAULT_TAG && <Badge tone="good">{t('languageAutoShort')}</Badge>}
           </button>
 
           {SUPPORTED_LOCALES.map((loc) => {

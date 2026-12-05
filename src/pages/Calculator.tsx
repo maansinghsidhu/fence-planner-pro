@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { useCalc } from '@/state/CalcContext'
 import { useAuth } from '@/auth/AuthContext'
 import { useEntitlements } from '@/state/EntitlementContext'
 import { useI18n } from '@/i18n'
 import { formatLength, formatMoney } from '@/engine'
 import { Callout, Card } from '@/components/ui'
-import { downloadCsv, shoppingListCsv } from '@/lib/csv'
+import { shareShoppingList } from '@/lib/csv'
 import { useProjects } from '@/lib/useProjects'
 import {
   listLocalProjects,
@@ -13,6 +14,12 @@ import {
   saveLocalProject,
   type SavedProject,
 } from '@/lib/projects'
+
+interface AppPrintPluginInterface {
+  print(opts?: { jobName?: string }): Promise<void>
+}
+
+const AppPrint = registerPlugin<AppPrintPluginInterface>('AppPrint')
 
 /** The newest projects are the ones being worked on, so only those are listed. */
 const MAX_SHOWN_PROJECTS = 50
@@ -29,6 +36,8 @@ export function CalculatorPage({
   const [projectName, setProjectName] = useState('')
   const [saved, setSaved] = useState(false)
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
+  const [shoppingState, setShoppingState] = useState<'idle' | 'shared' | 'downloaded' | 'error'>('idle')
+  const [printState, setPrintState] = useState<'idle' | 'started' | 'error'>('idle')
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'error'>('idle')
 
   const syncsToCloud = user !== null && entitlements.sync
@@ -96,11 +105,32 @@ export function CalculatorPage({
     }
   }
 
-  const handleShoppingList = () => {
+  const handleShoppingList = async () => {
+    setShoppingState('idle')
     const name = (projectName.trim() || 'fence-estimate')
       .replace(/[^a-z0-9]+/gi, '-')
       .toLowerCase()
-    downloadCsv(`${name}-materials.csv`, shoppingListCsv(result))
+    try {
+      const outcome = await shareShoppingList(result, `${name}-materials.csv`)
+      setShoppingState(outcome)
+    } catch {
+      setShoppingState('error')
+    }
+  }
+
+  const handlePrint = async () => {
+    setPrintState('idle')
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await AppPrint.print({ jobName: projectName.trim() || t('defaultQuoteName') })
+        setPrintState('started')
+      } catch {
+        setPrintState('error')
+      }
+      return
+    }
+    window.print()
+    setPrintState('started')
   }
 
   return (
@@ -135,7 +165,7 @@ export function CalculatorPage({
               type="button"
               className="btn btn-ghost"
               data-testid="print-estimate"
-              onClick={() => window.print()}
+              onClick={() => void handlePrint()}
             >
               {t('printBtn')}
             </button>
@@ -145,7 +175,20 @@ export function CalculatorPage({
             <button type="button" className="btn btn-ghost" onClick={() => onNavigate('advisor')}>
               {t('askAdvisorBtn')}
             </button>
-            <button type="button" className="btn btn-ghost" onClick={handleShoppingList}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-testid="open-whatif"
+              onClick={() => onNavigate('whatif')}
+            >
+              {t('pageWhatIf')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-testid="shopping-list-btn"
+              onClick={() => void handleShoppingList()}
+            >
               {t('shoppingListBtn')}
             </button>
           </div>
@@ -178,6 +221,19 @@ export function CalculatorPage({
               {t('pdfErrorBody')}
             </Callout>
           )}
+          {shoppingState === 'downloaded' && (
+            <Callout tone="good">{t('shoppingListDownloadedCallout')}</Callout>
+          )}
+          {shoppingState === 'shared' && (
+            <Callout tone="good">{t('shoppingListSharedCallout')}</Callout>
+          )}
+          {shoppingState === 'error' && (
+            <Callout tone="error">{t('shoppingListErrorCallout')}</Callout>
+          )}
+          {printState === 'started' && (
+            <Callout tone="good">{t('printStartedCallout')}</Callout>
+          )}
+          {printState === 'error' && <Callout tone="error">{t('printErrorCallout')}</Callout>}
 
           {flavor === 'play' && !user && (
             <Callout tone="info" title={t('optionalCloudTitle')}>
@@ -209,7 +265,11 @@ export function CalculatorPage({
   )
 }
 
-export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => void }) {
+export function ProjectsPage({
+  onNavigate,
+}: {
+  onNavigate: (r: 'compare' | 'calculator') => void
+}) {
   const { update } = useCalc()
   const { projects, syncState, syncsToCloud, load, remove } = useProjects()
   const { t, intlLocale } = useI18n()
@@ -261,7 +321,10 @@ export function ProjectsPage({ onNavigate }: { onNavigate: (r: 'compare') => voi
                   <button
                     type="button"
                     className="btn btn-ghost px-2.5 py-1 text-xs"
-                    onClick={() => update(p.input)}
+                    onClick={() => {
+                      update(p.input)
+                      onNavigate('calculator')
+                    }}
                   >
                     {t('loadBtn')}
                   </button>

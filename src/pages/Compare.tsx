@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { useProjects } from '@/lib/useProjects'
 import { compareProjects, type CompareCandidate } from '@/lib/compare'
+import { formatLength, formatMoney, formatVolume } from '@/engine'
 import { useI18n, type MessageKey } from '@/i18n'
+import { presetLabel } from '@/i18n/engineDisplay'
 import { LayoutDiagram } from '@/components/LayoutDiagram'
 import { Badge, Callout, Card } from '@/components/ui'
 
@@ -144,16 +146,72 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
                           ? t(METRIC_LABEL_KEYS[row.key])
                           : row.label}
                     </th>
-                    {row.values.map((value, i) => (
-                      <td
-                        key={i}
-                        className={`py-1.5 pe-3 tnum ${
-                          row.best === i ? 'font-semibold text-timber-400' : 'text-ink-100'
-                        }`}
-                      >
-                        {value}
-                      </td>
-                    ))}
+                    {row.values.map((value, i) => {
+                      const p = comparison.projects[i]
+                      let displayVal = value
+                      if (locale !== 'en' && p) {
+                        const r = p.result
+                        switch (row.key) {
+                          case 'fenceType':
+                            displayVal = presetLabel(r.input.fenceType, t)
+                            break
+                          case 'gates':
+                            displayVal =
+                              r.layout.gateOpeningFt > 0
+                                ? formatLength(r.layout.gateOpeningFt, r.input.units)
+                                : t('compareNone')
+                            break
+                          case 'bags':
+                            displayVal = t('compareConcreteFmt', {
+                              bags: r.concrete.bags,
+                              lb: r.concrete.bagLb,
+                            })
+                            break
+                          case 'materials':
+                            displayVal = t('rangeTo', {
+                              low: formatMoney(r.cost.materialsLow),
+                              high: formatMoney(r.cost.materialsHigh),
+                            })
+                            break
+                          case 'labour':
+                            displayVal =
+                              r.cost.laborLow > 0
+                                ? t('rangeTo', {
+                                    low: formatMoney(r.cost.laborLow),
+                                    high: formatMoney(r.cost.laborHigh),
+                                  })
+                                : t('compareNotIncluded')
+                            break
+                          case 'total':
+                            displayVal = t('rangeTo', {
+                              low: formatMoney(r.cost.totalLow),
+                              high: formatMoney(r.cost.totalHigh),
+                            })
+                            break
+                          case 'perFoot':
+                            displayVal = t('rangeTo', {
+                              low: formatMoney(r.cost.perFootLow),
+                              high: formatMoney(r.cost.perFootHigh),
+                            })
+                            break
+                          case 'concreteVolume':
+                            displayVal = formatVolume(r.concrete.concreteFt3, r.input.units, {
+                              decimals: 1,
+                            })
+                            break
+                        }
+                      }
+                      return (
+                        <td
+                          key={i}
+                          className={`py-1.5 pe-3 tnum ${
+                            row.best === i ? 'font-semibold text-timber-400' : 'text-ink-100'
+                          }`}
+                        >
+                          {displayVal}
+                        </td>
+                      )
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -198,17 +256,87 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
 
       {comparison.projects.length >= 2 && (
         <Card title={t('whatDiffersTitle')}>
-          {comparison.differences.length === 0 ? (
-            <Callout tone="info">{t('nothingDiffers')}</Callout>
-          ) : (
-            <ul className="space-y-1.5">
-              {comparison.differences.map((difference) => (
-                <li key={difference} className="text-sm leading-relaxed text-ink-300">
-                  {difference}
-                </li>
-              ))}
-            </ul>
-          )}
+          {(() => {
+            if (comparison.differences.length === 0) {
+              return <Callout tone="info">{t('nothingDiffers')}</Callout>
+            }
+            if (locale === 'en') {
+              return (
+                <ul className="space-y-1.5">
+                  {comparison.differences.map((difference) => (
+                    <li key={difference} className="text-sm leading-relaxed text-ink-300">
+                      {difference}
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+            const attrs: { label: string; value: (p: (typeof comparison.projects)[number]) => string }[] = [
+              { label: t('fenceTypeTitle'), value: (p) => presetLabel(p.input.fenceType, t) },
+              { label: t('fenceHeightLabel'), value: (p) => formatLength(p.input.heightFt, p.input.units) },
+              { label: t('postSpacingLabel'), value: (p) => formatLength(p.input.spacingFt, p.input.units) },
+              { label: t('compareRuns'), value: (p) => String(p.input.layout.segments.length) },
+              {
+                label: t('gateOpeningsLabel'),
+                value: (p) => String(p.input.layout.segments.reduce((n, s) => n + s.gates.length, 0)),
+              },
+              {
+                label: t('compareDiffWaste'),
+                value: (p) => `${Math.round(p.input.wasteFraction * 100)}%`,
+              },
+              {
+                label: t('windExposureLabel'),
+                value: (p) =>
+                  p.input.exposure === 'B'
+                    ? t('exposureB')
+                    : p.input.exposure === 'C'
+                      ? t('exposureC')
+                      : t('exposureD'),
+              },
+              {
+                label: t('compareSoil'),
+                value: (p) =>
+                  p.input.soil === 'firm'
+                    ? t('compareSoilFirm')
+                    : p.input.soil === 'loose'
+                      ? t('compareSoilLoose')
+                      : t('compareSoilSandy'),
+              },
+              {
+                label: t('compareConcreteFooting'),
+                value: (p) =>
+                  p.input.concreteMethod === 'full'
+                    ? t('compareFootingFull')
+                    : p.input.concreteMethod === 'hybrid'
+                      ? t('compareFootingHybrid')
+                      : t('compareFootingGravel'),
+              },
+              { label: t('compareBagSize'), value: (p) => `${p.input.concreteBagLb}lb` },
+              { label: t('linePostLabel'), value: (p) => p.input.woodPostSize },
+              {
+                label: t('compareClosedLoop'),
+                value: (p) => (p.input.layout.closedLoop ? t('compareYes') : t('compareNo')),
+              },
+            ]
+            const localizedDiffs = attrs
+              .map((a) => {
+                const vals = comparison.projects.map(a.value)
+                if (vals.every((v) => v === vals[0])) return null
+                return t('compareDiffFmt', { label: a.label, values: vals.join(t('compareDiffVs')) })
+              })
+              .filter((x): x is string => x !== null)
+            return localizedDiffs.length === 0 ? (
+              <Callout tone="info">{t('nothingDiffers')}</Callout>
+            ) : (
+              <ul className="space-y-1.5">
+                {localizedDiffs.map((difference) => (
+                  <li key={difference} className="text-sm leading-relaxed text-ink-300">
+                    {difference}
+                  </li>
+                ))}
+              </ul>
+            )
+          })()}
         </Card>
       )}
     </div>

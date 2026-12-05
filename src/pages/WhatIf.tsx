@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useCalc } from '@/state/CalcContext'
 import { sensitivityTables } from '@/lib/sensitivity'
-import { formatMoney } from '@/engine'
+import { formatLength, formatMoney } from '@/engine'
 import { useI18n } from '@/i18n'
 import { Card } from '@/components/ui'
 
@@ -26,9 +26,18 @@ export function WhatIfPage() {
   }
 
   const rowHeaderLabel = (label: string) => {
-    if (locale === 'en') return label
-    if (label === 'Materials only') return t('whatIfMaterialsOnly')
-    if (label === 'With labour') return t('whatIfWithLabour')
+    if (label === 'Materials only') return locale === 'en' ? label : t('whatIfMaterialsOnly')
+    if (label === 'With labour') return locale === 'en' ? label : t('whatIfWithLabour')
+    const ftMatch = /^(\d+(?:\.\d+)?)\s*ft$/i.exec(label.trim())
+    if (ftMatch) {
+      const ft = Number(ftMatch[1])
+      if (input.units === 'metric') {
+        return formatLength(ft, 'metric', { decimals: 2 })
+      }
+      if (locale !== 'en') {
+        return formatLength(ft, 'imperial', { decimals: 0 })
+      }
+    }
     return label
   }
 

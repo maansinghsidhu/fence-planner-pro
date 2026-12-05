@@ -60,6 +60,36 @@ export function downloadCsv(filename: string, text: string): void {
   const link = document.createElement('a')
   link.href = url
   link.download = filename
+  document.body.appendChild(link)
   link.click()
-  URL.revokeObjectURL(url)
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Share the CSV shopping list through Web Share API, falling back to download. */
+export async function shareShoppingList(
+  result: FenceResult,
+  filename: string,
+): Promise<'shared' | 'downloaded'> {
+  const csv = shoppingListCsv(result)
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const nav = navigator as Navigator & {
+    canShare?: (data: { files?: File[] }) => boolean
+    share?: (data: { files?: File[]; title?: string; text?: string }) => Promise<void>
+  }
+
+  if (nav.canShare && nav.share) {
+    try {
+      const file = new File([blob], filename, { type: 'text/csv' })
+      if (nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file], title: filename })
+        return 'shared'
+      }
+    } catch {
+      /* user dismissed or share unavailable; fall through to download */
+    }
+  }
+
+  downloadCsv(filename, csv)
+  return 'downloaded'
 }
