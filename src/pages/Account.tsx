@@ -452,6 +452,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       {/* 4. Data & Privacy */}
       <Card title={t('dataAndPrivacyTitle')}>
         <div className="space-y-2.5">
+          {dataNotice && <Callout tone="good">{dataNotice}</Callout>}
           <input
             ref={importInputRef}
             type="file"
@@ -498,7 +499,6 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               {t('legalTermsTitle')}
             </button>
           </div>
-          {dataNotice && <Callout tone="good">{dataNotice}</Callout>}
         </div>
       </Card>
 

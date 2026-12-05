@@ -134,6 +134,11 @@ androidWebViewHierarchy: devtools
 - extendedWaitUntil:
     visible: ".*post layout"
     timeout: 10000
+- scrollUntilVisible:
+    element: ".*post layout"
+    direction: DOWN
+    timeout: 10000
+    speed: 55
 - takeScreenshot: maestro-artifacts/buttons/25_compare_diagram
 
 # Test Load from Compare -> navigates to Calculator

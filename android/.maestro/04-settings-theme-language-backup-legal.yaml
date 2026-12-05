@@ -80,7 +80,6 @@ androidWebViewHierarchy: devtools
 - scrollUntilVisible:
     element: "About & Support"
     direction: DOWN
-    centerElement: true
     timeout: 20000
     speed: 65
 - tapOn: "Privacy Policy"
