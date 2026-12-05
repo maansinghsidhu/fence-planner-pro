@@ -59,6 +59,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const [notice, setNotice] = useState<string | null>(null)
+  const [dataNotice, setDataNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [syncingNow, setSyncingNow] = useState(false)
 
@@ -165,13 +166,16 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const handleExportBackup = () => {
     triggerHaptic(hapticsEnabled)
     const file = downloadBackupJson(input)
-    setNotice(t('exportedBackupNotice', { file }))
+    const msg = t('exportedBackupNotice', { file })
+    setNotice(msg)
+    setDataNotice(msg)
   }
 
   const handleImportBackup = async (file: File | undefined) => {
     if (!file) return
     setError(null)
     setNotice(null)
+    setDataNotice(null)
     try {
       const text = await file.text()
       const res = restoreBackupPayload(text)
@@ -179,12 +183,12 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       if (user && tier === 'pro' && res.projects.length > 0) {
         await Promise.allSettled(res.projects.map((p) => saveCloudProject(user.uid, p)))
       }
-      setNotice(
-        t('restoredBackupNotice', {
-          projects: res.importedProjects,
-          prices: res.importedPrices,
-        }),
-      )
+      const msg = t('restoredBackupNotice', {
+        projects: res.importedProjects,
+        prices: res.importedPrices,
+      })
+      setNotice(msg)
+      setDataNotice(msg)
       await syncProjectsNow()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('couldNotImportBackupErr'))
@@ -216,7 +220,9 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const handleClearCache = () => {
     resetPreferences()
     setShowClearCacheDialog(false)
-    setNotice(t('prefsResetNotice'))
+    const msg = t('prefsResetNotice')
+    setNotice(msg)
+    setDataNotice(msg)
   }
 
   const hasPasswordProvider =
@@ -492,6 +498,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
               {t('legalTermsTitle')}
             </button>
           </div>
+          {dataNotice && <Callout tone="good">{dataNotice}</Callout>}
         </div>
       </Card>
 

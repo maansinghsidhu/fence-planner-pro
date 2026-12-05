@@ -138,7 +138,7 @@ export function ComparePage({ onNavigate }: { onNavigate: (r: 'calculator') => v
               </thead>
               <tbody>
                 {comparison.rows.map((row) => (
-                  <tr key={row.key} className="border-t border-ink-800/70 align-top">
+                  <tr key={row.key} className="border-t border-[var(--border-subtle)] align-top">
                     <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
                       {locale === 'en'
                         ? row.label

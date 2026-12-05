@@ -78,7 +78,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-ink-950">
       {/* header */}
-      <header className="no-print sticky top-0 z-30 border-b border-ink-800 bg-ink-950/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="no-print sticky top-0 z-30 border-b border-ink-800 bg-[var(--surface-header)] pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 sm:gap-3">
           <button
             type="button"
@@ -168,17 +168,17 @@ export default function App() {
               type="button"
               onClick={() => setShowResults((v) => !v)}
               data-testid="mobile-kpi-pill"
-              className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-timber-500/45 bg-ink-900/95 px-3.5 py-2 text-xs shadow-lg"
+              className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-timber-500/45 bg-[var(--surface-pill)] px-3.5 py-2 text-xs shadow-lg"
             >
               <span className="flex min-w-0 items-center gap-2 font-semibold text-ink-100 tnum">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-timber-400" />
                 <span>{t('mobileKpiPosts', { count: result.layout.counts.total })}</span>
                 <span className="text-ink-600">•</span>
-                <span className="truncate text-ink-300">
+                <span dir="ltr" className="truncate text-ink-300">
                   {formatLength(result.layout.totalRunFt, input.units)}
                 </span>
               </span>
-              <span className="shrink-0 font-semibold text-timber-400 tnum">
+              <span dir="ltr" className="shrink-0 font-semibold text-timber-400 tnum">
                 {formatMoney(result.cost.materialsLow)}–{formatMoney(result.cost.materialsHigh)}
               </span>
             </button>
@@ -234,7 +234,7 @@ export default function App() {
       </main>
 
       {/* mobile bottom nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-[var(--surface-nav)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="grid grid-cols-4">
           {TABS.map((tab) => {
             const active =

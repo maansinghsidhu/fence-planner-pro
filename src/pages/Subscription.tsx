@@ -83,7 +83,7 @@ export function SubscriptionPage({
             {featureRows.slice(0, 6).map((row) => (
               <li
                 key={row.feature}
-                className="flex items-center justify-between gap-3 border-b border-ink-800/70 pb-2 last:border-0 last:pb-0"
+                className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-2 last:border-0 last:pb-0"
               >
                 <span>{row.feature}</span>
                 <Badge tone="good">{row.free}</Badge>
@@ -210,7 +210,7 @@ export function SubscriptionPage({
             </thead>
             <tbody>
               {featureRows.map((row) => (
-                <tr key={row.feature} className="border-b border-ink-800/60 last:border-0">
+                <tr key={row.feature} className="border-b border-[var(--border-subtle)] last:border-0">
                   <td className="py-2.5 pe-3 text-ink-200">{row.feature}</td>
                   <td className="py-2.5 pe-3 text-ink-400">{row.free}</td>
                   <td className="py-2.5 font-semibold text-meadow-400">{row.pro}</td>

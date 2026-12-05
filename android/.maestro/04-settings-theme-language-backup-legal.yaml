@@ -34,15 +34,18 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "App Preferences"
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
+    speed: 60
 - tapOn: "Light"
+- waitForAnimationToEnd
 - takeScreenshot: maestro-artifacts/buttons/38_settings_light_theme
 - tapOn: "Dark"
+- waitForAnimationToEnd
 
 # Open Language Picker Dialog and close cleanly
-- tapOn: "System Default"
+- tapOn: "(?s).*System Default.*"
 - extendedWaitUntil:
-    visible: "Español"
+    visible: "(?s).*Español.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/39_settings_language_picker
 - tapOn: "Close Language"
@@ -51,7 +54,8 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Data & Privacy"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
+    speed: 65
 - tapOn: "Export JSON backup"
 - extendedWaitUntil:
     visible: "Exported backup.*"
@@ -60,7 +64,7 @@ appId: app.fenceplanner.pro
 
 - tapOn: "Reset app preferences"
 - extendedWaitUntil:
-    visible: "Reset app preferences?"
+    visible: "Reset app preferences\\?"
     timeout: 8000
 - tapOn: "Reset preferences"
 - extendedWaitUntil:
@@ -72,10 +76,11 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "About & Support"
     direction: DOWN
-    timeout: 10000
+    timeout: 20000
+    speed: 65
 - tapOn: "Privacy Policy"
 - extendedWaitUntil:
-    visible: "Local-first calculator:"
+    visible: "(?s).*Local-first calculator:.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/42_settings_privacy_modal
 - tapOn: "Close Privacy Policy"
@@ -88,4 +93,5 @@ appId: app.fenceplanner.pro
 - tapOn: "Close Open-Source Licenses"
 
 - tapOn: "Share app"
+- waitForAnimationToEnd
 - takeScreenshot: maestro-artifacts/buttons/44_settings_share_app

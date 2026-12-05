@@ -47,7 +47,7 @@ function MaterialTable({ lines, input }: { lines: MaterialLine[]; input: FenceIn
               {items.map((m) => {
                 const localizedNote = materialLineNote(m, input, locale, t)
                 return (
-                  <tr key={m.key} className="border-b border-ink-800/70 last:border-0">
+                  <tr key={m.key} className="border-b border-[var(--border-subtle)] last:border-0">
                     <td className="py-1.5 pe-2 align-top">
                       <span className="text-ink-100">{materialLineLabel(m, input, locale, t)}</span>
                       {localizedNote && (

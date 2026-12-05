@@ -201,7 +201,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
       >
         <div className="space-y-4">
           {input.layout.segments.map((seg, i) => (
-            <div key={seg.id} className="space-y-3 rounded-xl border border-ink-800 bg-ink-850/60 p-3">
+            <div key={seg.id} className="space-y-3 rounded-xl border border-ink-800 bg-[var(--surface-subtle)] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-ink-400">
                   {t('runTitle', { num: i + 1 })}

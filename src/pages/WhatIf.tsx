@@ -84,7 +84,7 @@ export function WhatIfPage() {
                 </tr>
               </thead>
               <tbody className="tnum">
-                <tr className="border-t border-ink-800/70">
+                <tr className="border-t border-[var(--border-subtle)]">
                   <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
                     {t('whatIfPosts')}
                   </th>
@@ -94,7 +94,7 @@ export function WhatIfPage() {
                     </td>
                   ))}
                 </tr>
-                <tr className="border-t border-ink-800/70">
+                <tr className="border-t border-[var(--border-subtle)]">
                   <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
                     {t('whatIfBags')}
                   </th>
@@ -104,7 +104,7 @@ export function WhatIfPage() {
                     </td>
                   ))}
                 </tr>
-                <tr className="border-t border-ink-800/70">
+                <tr className="border-t border-[var(--border-subtle)]">
                   <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
                     {t('totalLabel')}
                   </th>
@@ -117,7 +117,7 @@ export function WhatIfPage() {
                     </td>
                   ))}
                 </tr>
-                <tr className="border-t border-ink-800/70">
+                <tr className="border-t border-[var(--border-subtle)]">
                   <th scope="row" className="py-1.5 pe-3 text-start text-xs font-normal text-ink-400">
                     {t('whatIfPerFoot')}
                   </th>

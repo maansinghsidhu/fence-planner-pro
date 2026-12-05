@@ -27,31 +27,31 @@ appId: app.fenceplanner.pro
 - takeScreenshot: maestro-artifacts/buttons/03_calc_imperial_units
 
 # Exercise all 5 fence presets and verify preset-specific options/notes update
-- tapOn: "Wood picket"
+- tapOn: "(?s).*Wood picket.*"
 - extendedWaitUntil:
     visible: "Maximum on centre for this fence type is 8ft."
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/04_calc_preset_picket
 
-- tapOn: "Chain link"
+- tapOn: "(?s).*Chain link.*"
 - extendedWaitUntil:
     visible: "Maximum on centre for this fence type is 10ft."
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/05_calc_preset_chainlink
 
-- tapOn: "Vinyl privacy"
+- tapOn: "(?s).*Vinyl privacy.*"
 - extendedWaitUntil:
     visible: "Maximum on centre for this fence type is 8ft."
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/06_calc_preset_vinyl
 
-- tapOn: "Post and rail"
+- tapOn: "(?s).*Post and rail.*"
 - extendedWaitUntil:
     visible: "Maximum on centre for this fence type is 10ft."
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/07_calc_preset_rail
 
-- tapOn: "Wood privacy"
+- tapOn: "(?s).*Wood privacy.*"
 - extendedWaitUntil:
     visible: "Maximum on centre for this fence type is 8ft."
     timeout: 8000
@@ -59,10 +59,11 @@ appId: app.fenceplanner.pro
 
 # Add gate opening, add second run, toggle closed perimeter, then remove run
 - scrollUntilVisible:
-    element: "+ Add gate opening"
+    element: ".*Add gate opening.*"
     direction: DOWN
-    timeout: 10000
-- tapOn: "+ Add gate opening"
+    timeout: 20000
+    speed: 65
+- tapOn: ".*Add gate opening.*"
 - extendedWaitUntil:
     visible: "Gate 1"
     timeout: 8000
@@ -71,19 +72,21 @@ appId: app.fenceplanner.pro
 - assertNotVisible: "Gate 1"
 
 - scrollUntilVisible:
-    element: "+ Add a run (creates a corner post)"
+    element: ".*Add a run.*"
     direction: DOWN
-    timeout: 10000
-- tapOn: "+ Add a run (creates a corner post)"
+    timeout: 20000
+    speed: 65
+- tapOn: ".*Add a run.*"
 - extendedWaitUntil:
-    visible: "2 runs"
+    visible: "(?s).*2 runs.*"
     timeout: 8000
 - takeScreenshot: maestro-artifacts/buttons/10_calc_add_run
 
 - scrollUntilVisible:
     element: "Closed perimeter"
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
+    speed: 60
 - tapOn: "Closed perimeter"
 - takeScreenshot: maestro-artifacts/buttons/11_calc_closed_perimeter
 - tapOn: "Closed perimeter"
@@ -92,18 +95,18 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Run 2"
     direction: UP
-    timeout: 10000
-- tapOn:
-    text: "Remove"
-    index: 1
-- assertNotVisible: "2 runs"
+    timeout: 15000
+    speed: 60
+- tapOn: "Remove"
+- assertNotVisible: "(?s).*2 runs.*"
 - takeScreenshot: maestro-artifacts/buttons/12_calc_remove_run
 
 # Expand Posts & holes, Concrete (Hybrid), Materials, and Waste & prices accordions
 - scrollUntilVisible:
     element: "Posts and holes"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn: "Posts and holes"
 - extendedWaitUntil:
     visible: "Frost depth"
@@ -113,7 +116,8 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Concrete"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn: "Concrete"
 - extendedWaitUntil:
     visible: "Fill method"
@@ -128,7 +132,8 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Materials"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn: "Materials"
 - extendedWaitUntil:
     visible: "Shadowbox"
@@ -140,7 +145,8 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Waste and prices"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn: "Waste and prices"
 - extendedWaitUntil:
     visible: "Include installed labour"

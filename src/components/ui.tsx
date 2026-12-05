@@ -256,7 +256,12 @@ export function Toggle({
 }) {
   return (
     <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
+      <div
+        className={`min-w-0 flex-1 ${disabled ? '' : 'cursor-pointer'}`}
+        onClick={() => {
+          if (!disabled) onChange(!checked)
+        }}
+      >
         <p className="text-sm font-medium text-ink-100">{label}</p>
         {hint && <p className="mt-0.5 text-xs leading-relaxed text-ink-400">{hint}</p>}
       </div>

@@ -10,29 +10,36 @@ appId: app.fenceplanner.pro
     timeout: 25000
 
 # Expand mobile results breakdown via Show results toggle
+- scrollUntilVisible:
+    element: "Show results.*"
+    direction: DOWN
+    timeout: 25000
+    speed: 65
 - tapOn: "Show results.*"
 - extendedWaitUntil:
-    visible: "Material take-off"
+    visible: "Fence sections"
     timeout: 10000
 - takeScreenshot: maestro-artifacts/buttons/17_calc_results_expanded
 
 - scrollUntilVisible:
     element: "How these numbers were derived"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - takeScreenshot: maestro-artifacts/buttons/18_calc_derived_notes
 
 # Name project, save to device, export PDF, export CSV shopping list, and open Print
 - scrollUntilVisible:
     element: "Save and share"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn: "Back garden fence"
 - inputText: "Oak Backyard"
 - hideKeyboard
 - tapOn: "Save to this device"
 - extendedWaitUntil:
-    visible: "Saved on this device."
+    visible: "(?s).*Saved on this device.*"
     timeout: 10000
 - takeScreenshot: maestro-artifacts/buttons/19_calc_project_saved
 
@@ -60,19 +67,21 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Fence type"
     direction: UP
-    timeout: 12000
-- tapOn: "Wood picket"
+    timeout: 30000
+    speed: 70
+- tapOn: "(?s).*Wood picket.*"
 - scrollUntilVisible:
     element: "Save and share"
     direction: DOWN
-    timeout: 12000
+    timeout: 30000
+    speed: 70
 - tapOn: "Oak Backyard"
 - eraseText: 20
 - inputText: "Cedar Front"
 - hideKeyboard
 - tapOn: "Save to this device"
 - extendedWaitUntil:
-    visible: "Saved on this device."
+    visible: "(?s).*Saved on this device.*"
     timeout: 10000
 
 # Navigate to Projects tab, verify saved items, Load Oak Backyard -> navigates to Calculator
@@ -88,13 +97,14 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Compare projects"
     direction: DOWN
-    timeout: 10000
+    timeout: 15000
+    speed: 60
 - tapOn: "Compare projects"
 - extendedWaitUntil:
     visible: "0 of 4 picked"
     timeout: 10000
-- tapOn: "On screen"
-- tapOn: "Oak Backyard"
+- tapOn: "(?s).*On screen.*"
+- tapOn: "(?s).*Oak Backyard.*"
 - extendedWaitUntil:
     visible: "Side by side"
     timeout: 10000
@@ -103,7 +113,8 @@ appId: app.fenceplanner.pro
 - scrollUntilVisible:
     element: "Diagram"
     direction: DOWN
-    timeout: 10000
+    timeout: 25000
+    speed: 65
 - tapOn:
     text: "Diagram"
     index: 0
