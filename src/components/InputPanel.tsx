@@ -328,7 +328,7 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
       <Section title={t('postsAndHolesTitle')} open={open.holes} onToggle={() => toggle('holes')}>
         <div className="space-y-4">
           {(input.fenceType === 'wood-privacy' || input.fenceType === 'wood-picket') && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <SelectField
                 label={t('linePostLabel')}
                 value={input.woodPostSize}
@@ -604,9 +604,6 @@ export function InputPanel({ onNavigate }: { onNavigate: (r: 'prices') => void }
       <Section title={t('wasteAndPricesTitle')} open={open.advanced} onToggle={() => toggle('advanced')}>
         <div className="space-y-4">
           <div>
-            <div className="mb-1 flex items-center gap-2">
-              <span className="label mb-0">{t('wasteAllowanceLabel')}</span>
-            </div>
             <NumberField
               label={t('wasteAllowanceLabel')}
               value={input.wasteFraction * 100}
