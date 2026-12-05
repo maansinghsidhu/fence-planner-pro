@@ -90,6 +90,11 @@ androidWebViewHierarchy: devtools
 - tapOn:
     id: "modal-close-btn"
 
+- scrollUntilVisible:
+    element: "Fence Planner Pro v1.0.0.*"
+    direction: DOWN
+    timeout: 10000
+    speed: 55
 - tapOn: "Open-source licenses"
 - extendedWaitUntil:
     visible: "(?s).*MIT License.*"

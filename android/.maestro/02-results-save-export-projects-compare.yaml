@@ -135,7 +135,7 @@ androidWebViewHierarchy: devtools
     visible: ".*post layout"
     timeout: 10000
 - scrollUntilVisible:
-    element: ".*post layout"
+    element: "The posts along the run."
     direction: DOWN
     timeout: 10000
     speed: 55
