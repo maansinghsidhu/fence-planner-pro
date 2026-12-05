@@ -78,7 +78,6 @@ androidWebViewHierarchy: devtools
 - scrollUntilVisible:
     element: "Fence type"
     direction: UP
-    centerElement: true
     timeout: 30000
     speed: 70
 - tapOn: "(?s).*Wood picket.*"
@@ -111,7 +110,6 @@ androidWebViewHierarchy: devtools
 - scrollUntilVisible:
     element: "Compare projects"
     direction: DOWN
-    centerElement: true
     timeout: 15000
     speed: 60
 - tapOn: "Compare projects"
@@ -128,7 +126,6 @@ androidWebViewHierarchy: devtools
 - scrollUntilVisible:
     element: "Diagram"
     direction: DOWN
-    centerElement: true
     timeout: 25000
     speed: 65
 - tapOn:
