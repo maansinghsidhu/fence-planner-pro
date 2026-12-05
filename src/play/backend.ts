@@ -133,7 +133,7 @@ export const backend: BackendAdapter = {
   isFirebaseConfigured: isFirebaseConfigured && auth !== null && db !== null,
   tenantId: FIREBASE_TENANT_ID,
   databaseId: FIRESTORE_DATABASE_ID,
-  feedbackUrl: 'mailto:support@maani-apps.firebaseapp.com?subject=Fence%20Planner%20Pro%20Feedback',
+  feedbackUrl: 'mailto:maanindersinghsidhu@gmail.com?subject=Fence%20Planner%20Pro%20Feedback',
 
   subscribeAuthState(cb) {
     if (!auth) {
