@@ -1,0 +1,108 @@
+appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: "Close app"
+    optional: true
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 25000
+
+# Navigate to Settings tab
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Plan & Pro Features"
+    timeout: 10000
+- assertNotVisible: "BILLING_ENABLED"
+- takeScreenshot: maestro-artifacts/buttons/36_settings_top
+
+# Open Plan / Included features screen and return
+- tapOn:
+    text: "View included features|Manage plan & Pro features"
+- extendedWaitUntil:
+    visible: "Included in FOSS edition|Choose a plan"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/37_subscription_features
+- tapOn:
+    text: "Back to settings|← Back to settings"
+- extendedWaitUntil:
+    visible: "App Preferences"
+    timeout: 10000
+
+# Exercise Theme toggle (Light -> Dark), Language Picker modal, Units, Concrete bag, Toggles
+- scrollUntilVisible:
+    element: "App Preferences"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    speed: 60
+- tapOn: "Light"
+- waitForAnimationToEnd
+- takeScreenshot: maestro-artifacts/buttons/38_settings_light_theme
+- tapOn: "Dark"
+- waitForAnimationToEnd
+
+# Open Language Picker Dialog and close cleanly
+- tapOn: "(?s).*System Default.*"
+- extendedWaitUntil:
+    visible: "(?s).*Español.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/39_settings_language_picker
+- tapOn:
+    id: "modal-close-btn"
+
+# Scroll to Data & Privacy -> Export JSON backup, Reset preferences modal, Legal modals
+- scrollUntilVisible:
+    element: "Data & Privacy"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+    speed: 65
+- tapOn: "Export JSON backup"
+- extendedWaitUntil:
+    visible: "Exported backup.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/40_settings_backup_exported
+
+- tapOn: "Reset app preferences"
+- extendedWaitUntil:
+    visible: "Reset app preferences\\?"
+    timeout: 8000
+- tapOn: "Reset preferences"
+- extendedWaitUntil:
+    visible: "App preferences reset.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/41_settings_prefs_reset
+
+# Legal & Licenses modals
+- scrollUntilVisible:
+    element: "About & Support"
+    direction: DOWN
+    timeout: 20000
+    speed: 65
+- tapOn: "Privacy Policy"
+- extendedWaitUntil:
+    visible: "(?s).*Local-first calculator:.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/42_settings_privacy_modal
+- tapOn:
+    id: "modal-close-btn"
+
+- scrollUntilVisible:
+    element: "Fence Planner Pro v1.0.0.*"
+    direction: DOWN
+    timeout: 10000
+    speed: 55
+- tapOn: "Open-source licenses"
+- extendedWaitUntil:
+    visible: "(?s).*MIT License.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/43_settings_licenses_modal
+- tapOn:
+    id: "modal-close-btn"
+
+- tapOn: "Share app"
+- waitForAnimationToEnd
+- takeScreenshot: maestro-artifacts/buttons/44_settings_share_app

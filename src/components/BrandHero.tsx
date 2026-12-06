@@ -146,6 +146,7 @@ export function ModalSheet({
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-ink-800 pb-3">
           <h2 className="text-base font-bold text-ink-100">{title}</h2>
           <button
+            id="modal-close-btn"
             type="button"
             onClick={onClose}
             aria-label={t('closeNamed', { title })}

@@ -1,0 +1,17 @@
+appId: app.fenceplanner.pro
+---
+- launchApp
+- tapOn:
+    text: "Close app"
+    optional: true
+- extendedWaitUntil:
+    visible: "${HOME_TEXT}"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: i18n_01_home
+- tapOn: "${SETTINGS_TAB}"
+- extendedWaitUntil:
+    visible: "${SETTINGS_TEXT}"
+    timeout: 12000
+- waitForAnimationToEnd
+- takeScreenshot: i18n_02_settings

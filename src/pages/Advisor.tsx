@@ -3,6 +3,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { useCalc } from '@/state/CalcContext'
 import { useEntitlements } from '@/state/EntitlementContext'
 import { useI18n } from '@/i18n'
+import { presetLabel } from '@/i18n/engineDisplay'
 import { buildContext, cloudAdvisor, normaliseAnswer } from '@/lib/ai'
 import type { AdvisorAnswer } from '@/lib/ai/types'
 import { formatLength, formatMoney, type FenceType } from '@/engine'
@@ -101,7 +102,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
             <p className="mt-1 text-sm text-ink-100">
               {t('advisorReadingSummary', {
                 len: formatLength(result.layout.totalRunFt, result.input.units),
-                type: input.fenceType.replace('-', ' '),
+                type: presetLabel(input.fenceType, t),
                 height: formatLength(result.input.heightFt, result.input.units),
                 posts: result.layout.counts.total,
                 bags: result.concrete.bags,
@@ -191,7 +192,7 @@ export function AdvisorPage({ onNavigate }: { onNavigate?: (r: 'subscription' | 
                             <div className="flex justify-between gap-4">
                               <dt className="text-ink-400">{t('fenceTypeTitle')}</dt>
                               <dd className="font-medium text-ink-100">
-                                {turn.answer.recommendedFenceType.replace('-', ' ')}
+                                {presetLabel(turn.answer.recommendedFenceType as FenceType, t)}
                               </dd>
                             </div>
                           )}

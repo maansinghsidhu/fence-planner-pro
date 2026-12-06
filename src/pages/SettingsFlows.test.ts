@@ -51,6 +51,9 @@ const { CalcProvider } = await import('@/state/CalcContext')
 const { LoginPage } = await import('@/pages/Login')
 const { SubscriptionPage } = await import('@/pages/Subscription')
 const { AccountPage } = await import('@/pages/Account')
+const { CalculatorPage, ProjectsPage } = await import('@/pages/Calculator')
+const { defaultInput } = await import('@/data/presets')
+const { saveLocalProject } = await import('@/lib/projects')
 
 function setInput(el: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
@@ -238,5 +241,63 @@ describe('Login, Subscription, Settings & Backup flows', () => {
     expect(res.importedPrices).toBe(1)
     expect(listLocalProjects()[0].name).toBe('Oak Yard')
     expect(loadLocalPriceBook()['wood.post.4x4'].low).toBe(14)
+  })
+
+  it('navigates to calculator when loading a saved project and deletes cleanly', async () => {
+    const customInput = { ...defaultInput(), heightFt: 8 }
+    saveLocalProject({
+      id: 'p-load-test',
+      name: 'Cedar Backline',
+      createdAt: 100,
+      updatedAt: 200,
+      input: customInput,
+      summary: {
+        posts: 14,
+        bags: 20,
+        boards: 120,
+        runFt: 100,
+        costLow: 900,
+        costHigh: 1300,
+        fenceType: 'wood-privacy',
+      },
+    })
+
+    const onNavigate = vi.fn()
+    renderWithProviders(createElement(ProjectsPage, { onNavigate }))
+
+    expect(container.textContent).toContain('Cedar Backline')
+    const loadBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Load',
+    ) as HTMLButtonElement
+    act(() => {
+      loadBtn.click()
+    })
+    expect(onNavigate).toHaveBeenCalledWith('calculator')
+
+    const deleteBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Delete',
+    ) as HTMLButtonElement
+    await act(async () => {
+      deleteBtn.click()
+    })
+    expect(listLocalProjects()).toHaveLength(0)
+  })
+
+  it('shows confirmation callout when exporting shopping list CSV', async () => {
+    const origCreateObjectUrl = URL.createObjectURL
+    const origRevokeObjectUrl = URL.revokeObjectURL
+    URL.createObjectURL = vi.fn(() => 'blob:mock-csv')
+    URL.revokeObjectURL = vi.fn()
+    try {
+      renderWithProviders(createElement(CalculatorPage, { onNavigate: vi.fn() }))
+      const btn = container.querySelector('[data-testid="shopping-list-btn"]') as HTMLButtonElement
+      await act(async () => {
+        btn.click()
+      })
+      expect(container.textContent).toContain('Shopping list downloaded as CSV.')
+    } finally {
+      URL.createObjectURL = origCreateObjectUrl
+      URL.revokeObjectURL = origRevokeObjectUrl
+    }
   })
 })

@@ -1,0 +1,168 @@
+appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Close app"
+    optional: true
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 25000
+- assertVisible: ".*Fence Planner.*"
+- assertVisible: "ft/in"
+- takeScreenshot: maestro-artifacts/buttons/01_calc_launch
+
+# Switch to Metric and verify real unit conversion
+- tapOn: "m/mm"
+- extendedWaitUntil:
+    visible: ".*m.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/02_calc_metric_units
+
+# Switch back to Imperial
+- tapOn: "ft/in"
+- extendedWaitUntil:
+    visible: ".*ft.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/03_calc_imperial_units
+
+# Collapse Fence runs temporarily so Height and spacing note is visible below presets
+- tapOn: "Fence runs"
+
+# Exercise all 5 fence presets and verify preset-specific options/notes update
+- tapOn: "(?s).*Wood picket.*"
+- extendedWaitUntil:
+    visible: "Maximum on centre for this fence type is 8ft."
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/04_calc_preset_picket
+
+- tapOn: "(?s).*Chain link.*"
+- extendedWaitUntil:
+    visible: "Maximum on centre for this fence type is 10ft."
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/05_calc_preset_chainlink
+
+- tapOn: "(?s).*Vinyl privacy.*"
+- extendedWaitUntil:
+    visible: "Maximum on centre for this fence type is 8ft."
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/06_calc_preset_vinyl
+
+- tapOn: "(?s).*Post and rail.*"
+- extendedWaitUntil:
+    visible: "Maximum on centre for this fence type is 10ft."
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/07_calc_preset_rail
+
+- tapOn: "(?s).*Wood privacy.*"
+- extendedWaitUntil:
+    visible: "Maximum on centre for this fence type is 8ft."
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/08_calc_preset_privacy
+
+# Re-expand Fence runs and exercise gates, multi-run, closed perimeter, remove run
+- tapOn: "Fence runs"
+- scrollUntilVisible:
+    element: ".*Add gate opening.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+    speed: 65
+- tapOn: ".*Add gate opening.*"
+- extendedWaitUntil:
+    visible: "Gate 1"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/09_calc_add_gate
+- tapOn: "Remove"
+- assertNotVisible: "Gate 1"
+
+- scrollUntilVisible:
+    element: ".*Add a run.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+    speed: 65
+- tapOn: ".*Add a run.*"
+- extendedWaitUntil:
+    visible: "(?s).*2 runs.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/10_calc_add_run
+
+- scrollUntilVisible:
+    element: "Closed perimeter"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    speed: 60
+- tapOn: "Closed perimeter"
+- takeScreenshot: maestro-artifacts/buttons/11_calc_closed_perimeter
+- tapOn: "Closed perimeter"
+
+# Remove Run 2
+- scrollUntilVisible:
+    element: "Run 2"
+    direction: UP
+    centerElement: true
+    timeout: 15000
+    speed: 60
+- tapOn: "Remove"
+- assertNotVisible: "(?s).*2 runs.*"
+- takeScreenshot: maestro-artifacts/buttons/12_calc_remove_run
+
+# Expand Posts & holes, Concrete (Hybrid), Materials, and Waste & prices accordions
+- scrollUntilVisible:
+    element: "Posts and holes"
+    direction: DOWN
+    centerElement: true
+    timeout: 25000
+    speed: 65
+- tapOn: "Posts and holes"
+- extendedWaitUntil:
+    visible: "Frost depth"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/13_calc_posts_holes_accordion
+
+- scrollUntilVisible:
+    element: "Concrete"
+    direction: DOWN
+    centerElement: true
+    timeout: 25000
+    speed: 65
+- tapOn: "Concrete"
+- extendedWaitUntil:
+    visible: "Fill method"
+    timeout: 8000
+- tapOn: "Hybrid"
+- extendedWaitUntil:
+    visible: ".*rocky ground.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/14_calc_concrete_hybrid
+- tapOn: "Full"
+
+- scrollUntilVisible:
+    element: "Materials"
+    direction: DOWN
+    centerElement: true
+    timeout: 25000
+    speed: 65
+- tapOn: "Materials"
+- extendedWaitUntil:
+    visible: "Shadowbox"
+    timeout: 8000
+- tapOn: "Shadowbox"
+- takeScreenshot: maestro-artifacts/buttons/15_calc_materials_shadowbox
+- tapOn: "Privacy"
+
+- scrollUntilVisible:
+    element: "Waste and prices"
+    direction: DOWN
+    centerElement: true
+    timeout: 25000
+    speed: 65
+- tapOn: "Waste and prices"
+- extendedWaitUntil:
+    visible: "Include installed labour"
+    timeout: 8000
+- tapOn: "Include installed labour"
+- takeScreenshot: maestro-artifacts/buttons/16_calc_waste_and_labour

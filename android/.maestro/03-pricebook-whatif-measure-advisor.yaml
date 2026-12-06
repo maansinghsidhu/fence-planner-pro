@@ -1,0 +1,106 @@
+appId: app.fenceplanner.pro
+androidWebViewHierarchy: devtools
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: "Close app"
+    optional: true
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 25000
+
+# Open Price Book via Waste and prices -> Open your price book
+- scrollUntilVisible:
+    element: "Waste and prices"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+    speed: 70
+- tapOn: "Waste and prices"
+- scrollUntilVisible:
+    element: "Open your price book"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    speed: 60
+- tapOn: "Open your price book"
+- extendedWaitUntil:
+    visible: "Your price book"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/28_pricebook_overview
+
+# Filter prices in Price Book
+- scrollUntilVisible:
+    element: "Find a price"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    speed: 60
+- tapOn:
+    id: "price-filter"
+- inputText: "cedar"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "(?i).*cedar.*"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/29_pricebook_filtered
+
+# Return to Calculator and open What if
+- tapOn: "Calculate"
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "What if"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+    speed: 70
+- tapOn: "What if"
+- extendedWaitUntil:
+    visible: "8 ft"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/30_whatif_spacing
+- tapOn: "Fence height"
+- extendedWaitUntil:
+    visible: "6 ft"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/31_whatif_height
+- tapOn: "Installed labour"
+- extendedWaitUntil:
+    visible: "With labour"
+    timeout: 8000
+- takeScreenshot: maestro-artifacts/buttons/32_whatif_labour
+
+# Return to Calculator and open AI Advisor
+- tapOn: "Calculate"
+- scrollUntilVisible:
+    element: "Ask the advisor"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+    speed: 70
+- tapOn: "Ask the advisor"
+- extendedWaitUntil:
+    visible: "AI advisor"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/33_advisor_screen
+
+# Navigate to Measure tab and apply calculated length back to Calculator
+- tapOn: "Measure"
+- extendedWaitUntil:
+    visible: "1. Take a photo of the fence"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/34_measure_photo_screen
+- scrollUntilVisible:
+    element: "Use this in the calculator"
+    direction: DOWN
+    centerElement: true
+    timeout: 25000
+    speed: 65
+- tapOn: "Use this in the calculator"
+- extendedWaitUntil:
+    visible: "Fence type"
+    timeout: 10000
+- takeScreenshot: maestro-artifacts/buttons/35_measure_applied_calc

@@ -59,6 +59,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const [notice, setNotice] = useState<string | null>(null)
+  const [dataNotice, setDataNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [syncingNow, setSyncingNow] = useState(false)
 
@@ -165,13 +166,16 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const handleExportBackup = () => {
     triggerHaptic(hapticsEnabled)
     const file = downloadBackupJson(input)
-    setNotice(t('exportedBackupNotice', { file }))
+    const msg = t('exportedBackupNotice', { file })
+    setNotice(msg)
+    setDataNotice(msg)
   }
 
   const handleImportBackup = async (file: File | undefined) => {
     if (!file) return
     setError(null)
     setNotice(null)
+    setDataNotice(null)
     try {
       const text = await file.text()
       const res = restoreBackupPayload(text)
@@ -179,12 +183,12 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       if (user && tier === 'pro' && res.projects.length > 0) {
         await Promise.allSettled(res.projects.map((p) => saveCloudProject(user.uid, p)))
       }
-      setNotice(
-        t('restoredBackupNotice', {
-          projects: res.importedProjects,
-          prices: res.importedPrices,
-        }),
-      )
+      const msg = t('restoredBackupNotice', {
+        projects: res.importedProjects,
+        prices: res.importedPrices,
+      })
+      setNotice(msg)
+      setDataNotice(msg)
       await syncProjectsNow()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('couldNotImportBackupErr'))
@@ -216,7 +220,9 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
   const handleClearCache = () => {
     resetPreferences()
     setShowClearCacheDialog(false)
-    setNotice(t('prefsResetNotice'))
+    const msg = t('prefsResetNotice')
+    setNotice(msg)
+    setDataNotice(msg)
   }
 
   const hasPasswordProvider =
@@ -390,7 +396,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             >
               <span className="text-sm font-medium text-ink-100">{currentLanguageLabel}</span>
               <span className="text-xs font-semibold text-timber-400">
-                {selectedTag || 'Auto'}
+                {selectedTag || t('languageAutoShort')}
               </span>
             </button>
             <p className="mt-1 text-xs leading-relaxed text-ink-400">{t('languagePickerHint')}</p>
@@ -446,6 +452,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
       {/* 4. Data & Privacy */}
       <Card title={t('dataAndPrivacyTitle')}>
         <div className="space-y-2.5">
+          {dataNotice && <Callout tone="good">{dataNotice}</Callout>}
           <input
             ref={importInputRef}
             type="file"
@@ -597,7 +604,7 @@ export function AccountPage({ onNavigate }: { onNavigate?: (r: Route) => void })
             }`}
           >
             <span className="text-sm font-semibold">{t('languageSystemDefault')}</span>
-            {selectedTag === SYSTEM_DEFAULT_TAG && <Badge tone="good">Auto</Badge>}
+            {selectedTag === SYSTEM_DEFAULT_TAG && <Badge tone="good">{t('languageAutoShort')}</Badge>}
           </button>
 
           {SUPPORTED_LOCALES.map((loc) => {

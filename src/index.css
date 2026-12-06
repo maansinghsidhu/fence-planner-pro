@@ -31,10 +31,20 @@
   :root,
   html.dark {
     color-scheme: dark;
+    --surface-header: rgb(11 13 16 / 0.92);
+    --surface-nav: rgb(11 13 16 / 0.96);
+    --surface-pill: rgb(17 20 26 / 0.96);
+    --surface-subtle: rgb(22 26 33 / 0.65);
+    --border-subtle: rgb(29 34 43 / 0.7);
   }
 
   html.light {
     color-scheme: light;
+    --surface-header: rgb(246 244 238 / 0.94);
+    --surface-nav: rgb(246 244 238 / 0.97);
+    --surface-pill: rgb(255 255 255 / 0.97);
+    --surface-subtle: rgb(239 236 228 / 0.78);
+    --border-subtle: rgb(222 216 202 / 0.75);
     --color-ink-950: #f6f4ee;
     --color-ink-900: #ffffff;
     --color-ink-850: #efece4;
@@ -190,9 +200,34 @@
 }
 
 @media print {
+  :root,
+  html.dark,
+  html.light {
+    color-scheme: light;
+    --color-ink-950: #ffffff;
+    --color-ink-900: #ffffff;
+    --color-ink-850: #f6f4ee;
+    --color-ink-800: #d4d0c5;
+    --color-ink-700: #b8b2a6;
+    --color-ink-600: #7c7568;
+    --color-ink-400: #4b5565;
+    --color-ink-300: #2b3340;
+    --color-ink-200: #1b212c;
+    --color-ink-100: #11141a;
+    --color-timber-400: #8a4b06;
+    --color-timber-500: #b45309;
+    --color-timber-600: #703b04;
+    --color-meadow-400: #166534;
+    --color-meadow-600: #15803d;
+    --color-alert-400: #991b1b;
+    --color-alert-600: #b91c1c;
+    --surface-subtle: #f6f4ee;
+    --border-subtle: #d4d0c5;
+  }
+
   body {
     background: #fff !important;
-    color: #000 !important;
+    color: #11141a !important;
   }
 
   .no-print {
@@ -201,7 +236,7 @@
 
   .card {
     background: #fff !important;
-    border-color: #ccc !important;
+    border-color: #d4d0c5 !important;
     break-inside: avoid;
   }
 }

@@ -72,4 +72,26 @@ describe('i18n completeness and RTL support', () => {
     expect(applyLocaleTag('ar', false)).toBe('ar')
     expect(applyLocaleTag('', false)).toBe('en')
   })
+
+  it('localizes derived notes and warnings across all 12 non-English locales', async () => {
+    const { calculate } = await import('@/engine')
+    const { defaultInput } = await import('@/data/presets')
+    const { localizedDerivedNotes, warningMessage } = await import('./engineDisplay')
+
+    const res = calculate(defaultInput())
+    for (const loc of SUPPORTED_LOCALES.filter((l) => l.tag !== 'en')) {
+      const tr = (key: MessageKey, vars?: Record<string, string | number>) =>
+        formatMessage(loc.tag, key, vars)
+      const notes = localizedDerivedNotes(res, loc.tag, tr)
+      expect(notes.length).toBe(res.notes.length)
+      expect(notes[0]).not.toBe(res.notes[0])
+      const warnText = warningMessage(
+        { level: 'warn', code: 'spacing_above_material_max', message: 'english' },
+        loc.tag,
+        tr,
+        res.input,
+      )
+      expect(warnText).not.toBe('english')
+    }
+  })
 })

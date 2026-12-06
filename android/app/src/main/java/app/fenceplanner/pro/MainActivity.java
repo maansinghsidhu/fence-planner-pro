@@ -3,10 +3,13 @@ package app.fenceplanner.pro;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private String pendingShortcutRoute = null;
+
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase));
@@ -15,28 +18,48 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppLocalePlugin.class);
+        registerPlugin(AppPrintPlugin.class);
         FlavorPlugins.register(this);
         super.onCreate(savedInstanceState);
-        applyShortcutRoute(getIntent());
+        captureShortcutRoute(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        applyShortcutRoute(intent);
+        setIntent(intent);
+        captureShortcutRoute(intent);
+        flushShortcutRoute();
     }
 
-    private void applyShortcutRoute(Intent intent) {
-        if (intent == null || this.bridge == null || this.bridge.getWebView() == null) {
+    @Override
+    public void onResume() {
+        super.onResume();
+        flushShortcutRoute();
+    }
+
+    private void captureShortcutRoute(Intent intent) {
+        if (intent == null) {
             return;
         }
         String route = intent.getStringExtra("fpp_route");
         if (route != null && !route.isEmpty() && route.matches("[a-z]+")) {
-            this.bridge.getWebView().post(() ->
-                this.bridge.getWebView().evaluateJavascript(
-                    "window.location.hash='#/" + route + "'", null
-                )
-            );
+            pendingShortcutRoute = route;
         }
+    }
+
+    private void flushShortcutRoute() {
+        if (pendingShortcutRoute == null || this.bridge == null) {
+            return;
+        }
+        WebView webView = this.bridge.getWebView();
+        if (webView == null) {
+            return;
+        }
+        final String targetRoute = pendingShortcutRoute;
+        pendingShortcutRoute = null;
+        webView.postDelayed(() -> webView.evaluateJavascript(
+                "window.location.hash='#/" + targetRoute + "'", null
+        ), 250);
     }
 }

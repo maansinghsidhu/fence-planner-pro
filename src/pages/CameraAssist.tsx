@@ -4,7 +4,7 @@ import { useCalc } from '@/state/CalcContext'
 import { useEntitlements } from '@/state/EntitlementContext'
 import { useI18n } from '@/i18n'
 import { formatLength } from '@/engine'
-import { measurePhoto } from '@/lib/ai'
+import { CloudAiPausedError, measurePhoto } from '@/lib/ai'
 import type { PhotoMeasurement } from '@/lib/ai/types'
 import { preparePhoto } from '@/lib/photo'
 import { Badge, Callout, Card, LengthField, NumberField } from '@/components/ui'
@@ -63,7 +63,11 @@ export function CameraAssistPage({
       if (measurement.postCount > 1) setPostCount(measurement.postCount)
       if (measurement.heightFt > 0) setHeightFt(measurement.heightFt)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('cameraAiError'))
+      if (e instanceof CloudAiPausedError) {
+        setError(t('cameraCloudAiPausedErr'))
+      } else {
+        setError(e instanceof Error ? e.message : t('cameraAiError'))
+      }
     } finally {
       setBusy(false)
     }

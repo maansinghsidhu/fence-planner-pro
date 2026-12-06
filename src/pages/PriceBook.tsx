@@ -4,7 +4,7 @@ import { calculate, formatMoney, priceIdFor } from '@/engine'
 import { PRICE_BOOK, PRICE_GROUPS, priceById, type PriceEntry } from '@/data/prices'
 import { isValidOverride } from '@/lib/priceBook'
 import { useI18n } from '@/i18n'
-import { priceGroupLabel, priceUnitLabel } from '@/i18n/engineDisplay'
+import { priceGroupLabel, priceSourceDisplay, priceUnitLabel } from '@/i18n/engineDisplay'
 import { Badge, Callout, Card, NumberField } from '@/components/ui'
 
 interface PriceRowProps {
@@ -16,7 +16,7 @@ interface PriceRowProps {
 }
 
 function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const [draftLow, setDraftLow] = useState(low ?? entry.low)
   const [draftHigh, setDraftHigh] = useState(high ?? entry.high)
 
@@ -50,7 +50,7 @@ function PriceRow({ entry, low, high, onChange, onReset }: PriceRowProps) {
               low: formatMoney(entry.low),
               high: formatMoney(entry.high),
               unit: priceUnitLabel(entry.unit, t),
-              source: entry.source,
+              source: priceSourceDisplay(entry.source, locale, t),
               date: entry.date,
             })}
           </p>
